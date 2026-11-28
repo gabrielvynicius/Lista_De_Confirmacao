@@ -5,7 +5,8 @@
 Estamos desenvolvendo um portal digital para o casamento de Ana Claudia e Gabriel.
 
 - Data: 06/02/2027.
-- Horário: 15h.
+- Horário da cerimônia: 16h, horário de Brasília.
+- Prazo de confirmação: 01/12/2026 às 23h59, horário de Brasília.
 - Local: Sítio Verde Flor — Espaço & Eventos, Planaltina-DF.
 - Idioma: português brasileiro.
 - Hospedagem: GitHub Pages.
