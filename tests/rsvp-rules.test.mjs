@@ -38,6 +38,8 @@ function firestoreValue(value) {
   if (typeof value === "boolean") return { booleanValue: value };
   if (typeof value === "number") return { integerValue: String(value) };
   if (value instanceof Date) return { timestampValue: value.toISOString() };
+  if (value === null) return { nullValue: null };
+  if (Array.isArray(value)) return { arrayValue: { values: value.map(firestoreValue) } };
   if (typeof value === "object") return { mapValue: { fields: fields(value) } };
   return { stringValue: value };
 }
@@ -116,6 +118,77 @@ test("regras do RSVP público no emulador oficial", async (t) => {
 
   const first = personPath("ana");
   const updated = { ...snapshot, status: "ausente", versao: 2 };
+
+  await t.test("implantação fechada mantém configurações legíveis e preserva administração", async () => {
+    await wedding();
+    const activationPath = "configuracoes/rsvpPublico";
+    const code = "a".repeat(48);
+    const invitePath = "convites/" + code;
+    const mirrorPath = invitePath + "/pessoas/legado";
+    const historyId = randomUUID();
+    const legacyResponse = { status: "confirmado", classificacao: "adulto" };
+    const legacyAudit = { ...legacyResponse, nomeInformado: "LEGADO" };
+    const legacyUpdate = (path, data, timestamps) => ({
+      update: { name: `${documents}/${path}`, fields: fields(data) },
+      updateMask: { fieldPaths: Object.keys(data) },
+      updateTransforms: timestamps.map(serverTimestamp),
+    });
+    const legacyTime = ["primeiraRespostaEm", "ultimaAlteracaoRespostaEm"];
+    const legacyWrites = [
+      legacyUpdate("convidados/legado", { ...legacyAudit, historicoId: historyId }, legacyTime),
+      legacyUpdate(mirrorPath, legacyResponse, legacyTime),
+      legacyUpdate("convidados/legado/historico/" + historyId, { ...legacyAudit, origem: "convidado" }, ["em"]),
+    ];
+    await expect(put("convidados/legado", {
+      nome: "LEGADO", status: "pendente", classificacao: "adulto", conviteCodigo: code,
+    }), 200);
+    await expect(put(invitePath, { pessoas: ["legado"] }, admin), 200);
+    await expect(put(mirrorPath, {
+      nome: "LEGADO", status: "pendente", classificacao: "adulto",
+      primeiraRespostaEm: null, ultimaAlteracaoRespostaEm: null,
+    }, admin), 200);
+
+    await expect(request("/" + activationPath, ana), 404);
+    await expect(request("/configuracoes/casamento", ana), 200);
+    await expect(request("/rsvpEnvios/ana/rsvpPessoas", ana), 200);
+    await expect(request("/" + invitePath, undefined), 403);
+    await expect(put(activationPath, { ativa: false, convitesLegadosAtivos: true }, admin), 200);
+    const config = await expect(request("/" + activationPath, ana), 200);
+    assert.equal(config.fields.ativa.booleanValue, false);
+    await expect(request("/configuracoes", ana), 403);
+    await expect(commit(ana, create(first)), 403);
+    await expect(request("/" + invitePath, undefined), 403);
+    await expect(request("/" + mirrorPath, undefined), 403);
+    await expect(commit(undefined, legacyWrites), 403);
+    await expect(request("/" + mirrorPath, admin), 200);
+    await expect(put("familias/grupo", { nome: "Grupo existente" }, admin), 200);
+    await expect(put("confirmacoes/controle", { status: "confirmado" }, admin), 200);
+    await expect(put("presentes/controle", { nome: "Presente existente" }, admin), 200);
+    for (const path of ["familias/grupo", "confirmacoes/controle", "presentes/controle"]) {
+      await expect(request("/" + path, admin), 200);
+      await expect(request("/" + path, ana), 403);
+    }
+    await expect(request("/administradores/admin", ana), 403);
+    await expect(put("administradores/admin", { role: "admin", ativo: true }, admin), 403);
+    await expect(put(activationPath, { ativa: true, convitesLegadosAtivos: "sim" }, admin), 403);
+    await expect(put(activationPath, { ativa: true, convitesLegadosAtivos: false }, admin), 200);
+    await expect(request("/" + invitePath, undefined), 403);
+    await expect(commit(undefined, legacyWrites), 403);
+    await expect(put(activationPath, { ativa: true, convitesLegadosAtivos: true }, admin), 200);
+    await expect(request("/" + invitePath, undefined), 200);
+    await expect(request("/" + mirrorPath, undefined), 200);
+    await expect(request("/convidados/legado", undefined), 403);
+    await expect(commit(undefined, legacyWrites), 200);
+    await expect(request("/convidados/legado/historico/" + historyId, admin), 200);
+
+    // Mesmo uma gravação privilegiada fora das regras não deve expor campos extras ou abrir RSVP.
+    await expect(put(activationPath, { ativa: true, dadoPrivado: "Privado" }), 200);
+    await expect(request("/" + activationPath, ana), 403);
+    await expect(commit(ana, create(first)), 403);
+    await expect(request("/" + invitePath, undefined), 403);
+    await expect(request("/" + activationPath, admin), 200);
+    await expect(request("/" + activationPath, owner, "DELETE"), 200);
+  });
 
   await t.test("ativação, validação e isolamento no cadastro", async () => {
     await wedding();

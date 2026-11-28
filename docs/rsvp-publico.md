@@ -6,7 +6,7 @@ O contrato desta etapa prepara a confirmação por um link único. O formulário
 
 | Caminho | Finalidade |
 | --- | --- |
-| `configuracoes/rsvpPublico` | Campo booleano `ativa`. Sem o documento ou com o campo em `false`, o Firestore recusa criações e alterações públicas. |
+| `configuracoes/rsvpPublico` | Campo booleano `ativa` e campo booleano opcional `convitesLegadosAtivos`. Sem o documento ou com `ativa: false`, o Firestore recusa gravações públicas nos dois fluxos. |
 | `configuracoes/casamento` | Configuração existente com `aberta`, `prazo` (Timestamp) e `permitirAlteracoes`. |
 | `rsvpEnvios/{uid}/rsvpPessoas/{slot}` | Uma pessoa do envio, identificada pelo UID do Firebase Authentication e pela posição estável de `1` a `12`. O documento pai do envio é implícito. |
 | `rsvpEnvios/{uid}/rsvpPessoas/{slot}/historico/{eventoId}` | Eventos de criação, alteração e exclusão, legíveis apenas por administradores ativos. |
@@ -24,13 +24,26 @@ O cliente deve chamar `formatGuestName` de `js/names.js` antes de enviar. As reg
 - Na exclusão administrativa, a mesma transação remove a resposta atual e acrescenta o evento fixo `exclusao` com o estado anterior. O Firestore mantém os documentos de histórico. O evento `inicio` também impede que o mesmo slot seja recriado após exclusão. Defina a retenção dos dados pessoais de histórico com os noivos, pois eles continuam privados e armazenados.
 - Reserve até 12 posições por UID e use lotes de até quatro pessoas por operação atômica. Quatro foram validadas no emulador. Se houver vários lotes, o formulário deve acompanhar quais foram confirmados e repetir só os pendentes, mantendo seus IDs. Isso respeita o orçamento de acessos das regras do Firestore. O limite por UID reduz abuso por uma sessão, mas não impede que alguém crie novas contas anônimas. App Check e monitoramento de cotas são etapas complementares.
 
-## Configuração manual futura
+## Próxima implantação manual
 
-1. No Firebase Console, em **Authentication → Método de login**, habilite **Anônimo** antes da homologação do formulário. Mantenha **E-mail/senha** ativo para os administradores. O dono do envio é o UID da sessão anônima, sem identificação ou recuperação por nome.
-2. Antes de publicar regras, exporte o texto das regras vigentes. O arquivo `firestore.rules` no Git contém as regras finais da etapa anterior mais o novo contrato. Se o ambiente ainda usa regras transitórias, **não o substitua por inteiro**. Revise e acrescente apenas as funções e os blocos desta etapa às regras vigentes, ou decida separadamente a migração das regras antigas. O bloco novo começa em `anonymousOwner` e termina na listagem administrativa de `rsvpPessoas`. Ele reutiliza os auxiliares `admin`, `validAge` e `validAnswer`, presentes nas regras finais e na proposta transitória. Assim o fluxo atual de convites preserva as permissões que estão efetivamente em produção. A proposta transitória anterior também restringe a leitura de `casamento` e impede salvar `aberta: true` pelo painel. Antes de abrir o novo fluxo, revise essas restrições para o prazo público e a reabertura administrativa, mantendo o acesso legado por convite conforme a decisão de implantação.
-3. Crie `configuracoes/rsvpPublico` com `ativa` do tipo Boolean e valor **false**. Confira o documento `configuracoes/casamento`, incluindo o Timestamp do prazo e os dois campos booleanos.
-4. Após homologar as etapas do formulário e do painel, publique as regras revisadas manualmente e valide primeiro o painel atual. Só então habilite `ativa` para o novo fluxo. Para suspender apenas novas gravações públicas, volte `ativa` para `false`. Para reverter as regras, restaure o texto salvo. A reversão não apaga dados.
-5. O modelo usa Authentication e Firestore, sem Cloud Functions. Monitore as cotas do Spark e avalie App Check com o domínio oficial antes da abertura. Os testes desta etapa usam o Firestore emulado e não dependem de habilitar Authentication no projeto real.
+O `firestore.rules` deste PR é um arquivo completo para substituir as regras transitórias **somente após aprovação**. Mantém as coleções antigas, seus registros e as permissões do administrador ativo. A listagem global, a edição e a exclusão auditadas de respostas do novo fluxo já estão autorizadas para a integração administrativa. A interface do painel ainda não foi conectada aos novos registros.
+
+No Console do Firestore, confira os seguintes documentos antes de revisar a publicação.
+
+| Documento | Campos e valores |
+| --- | --- |
+| `configuracoes/rsvpPublico` | `ativa` (Boolean) **false** até a homologação final. `convitesLegadosAtivos` (Boolean, opcional) **false** ou ausente. O convite antigo só libera acesso público se os dois campos forem `true`. |
+| `configuracoes/casamento` | `prazo` (Timestamp) com a data e a hora reais combinadas. `aberta` (Boolean) com o estado desejado. Pode permanecer em `false` durante a homologação. `permitirAlteracoes` (Boolean) conforme a política do evento. |
+| `administradores/{uid}` | Preserve os documentos existentes. O ID deve ser o UID da conta administrativa, com `role` (String) igual a `admin` e `ativo` (Boolean) igual a `true`. O campo `nome` (String) é opcional e usado pelo painel. |
+
+Use apenas os campos listados nos dois documentos de configuração. O formulário pode ler os documentos exatos, mas não listar a coleção. Campos extras podem causar `PERMISSION_DENIED`, pois os documentos ficam inelegíveis para leitura pública. Confirme também que os métodos **Anônimo** e **E-mail/senha** estão ativos no Firebase Authentication. Respostas e eventos de histórico são criados automaticamente nas operações do fluxo. Não há coleções de convidados, convites ou histórico a preencher manualmente.
+
+1. **Antes da publicação**, salve uma cópia das regras vigentes e anote o estado atual das configurações. Crie ou verifique `configuracoes/rsvpPublico` com `ativa: false`. Preserve os cadastros, o histórico e o prazo real. Não use o prazo fictício da prévia.
+2. **Após aprovação**, revise o arquivo completo contra as regras em produção, incluindo eventuais permissões externas ao portal. Publique-o manualmente na aba **Regras** do Firestore com o RSVP desativado. O novo formulário deve ler o prazo, consultar as respostas do próprio UID e continuar sem habilitar envio. Verifique o login e as operações do painel atual.
+3. **Após a homologação final**, habilite `ativa` em uma etapa separada, com `aberta: true` e prazo futuro. Deixe `convitesLegadosAtivos` em `false` se apenas o link único será usado. O prazo é validado no servidor e a consulta da própria resposta permanece disponível após o encerramento.
+4. **Se houver problema**, volte `ativa` para `false` para bloquear imediatamente novas gravações públicas. Se necessário, restaure a cópia das regras vigentes. Essa reversão preserva os registros gravados.
+
+O modelo usa Authentication e Firestore, sem Cloud Functions. Monitore as cotas do Spark e avalie App Check antes da abertura.
 
 ## Teste local
 
