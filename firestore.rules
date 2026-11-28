@@ -8,6 +8,21 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/administradores/$(request.auth.uid)).data.role == 'admin';
     }
 
+    function validRsvpActivation(data) {
+      return data.keys().hasOnly(['ativa', 'convitesLegadosAtivos'])
+        && data.ativa is bool && data.get('convitesLegadosAtivos', false) is bool;
+    }
+
+    function rsvpActivation() {
+      return get(/databases/$(database)/documents/configuracoes/rsvpPublico).data;
+    }
+
+    function legacyInvitesOpen() {
+      let activation = rsvpActivation();
+      return validRsvpActivation(activation) && activation.ativa == true
+        && activation.get('convitesLegadosAtivos', false) == true;
+    }
+
     function validCode(code) {
       return code is string && code.matches('^[a-f0-9]{48}$');
     }
@@ -64,7 +79,8 @@ service cloud.firestore {
     function authorizedPerson(code, id) {
       let person = get(/databases/$(database)/documents/convidados/$(id)).data;
       let invite = get(/databases/$(database)/documents/convites/$(code)).data;
-      return validCode(code) && person.conviteCodigo == code && validInvite(invite) && id in invite.pessoas
+      return legacyInvitesOpen() && validCode(code)
+        && person.conviteCodigo == code && validInvite(invite) && id in invite.pessoas
         && (person.get('conviteFamiliaId', null) == null || person.conviteFamiliaId == person.familiaId);
     }
 
@@ -73,7 +89,7 @@ service cloud.firestore {
       let after = request.resource.data;
       let rules = settings();
       return authorizedPerson(code, id)
-        && rules.aberta == true && request.time < rules.prazo
+        && validSettings(rules) && rules.aberta == true && request.time < rules.prazo
         && ((before.status == 'pendente' && before.primeiraRespostaEm == null) || rules.permitirAlteracoes == true)
         && after.diff(before).affectedKeys().hasOnly([
           'status', 'classificacao', 'primeiraRespostaEm', 'ultimaAlteracaoRespostaEm'
@@ -88,7 +104,7 @@ service cloud.firestore {
       let after = request.resource.data;
       let code = before.get('conviteCodigo', '');
       let path = /databases/$(database)/documents/convites/$(code)/pessoas/$(id);
-      return validCode(code)
+      return legacyInvitesOpen() && validCode(code)
         && after.diff(before).affectedKeys().hasOnly([
           'status', 'classificacao', 'nomeInformado', 'primeiraRespostaEm', 'ultimaAlteracaoRespostaEm', 'historicoId'
         ])
@@ -157,7 +173,8 @@ service cloud.firestore {
     }
 
     match /convites/{code} {
-      allow get: if admin() || (validCode(code) && (resource == null || validInvite(resource.data)));
+      allow get: if admin() || (legacyInvitesOpen() && validCode(code)
+        && (resource == null || validInvite(resource.data)));
       allow list, delete: if admin();
       allow create, update: if admin() && validCode(code) && validInvite(request.resource.data);
 
@@ -175,10 +192,10 @@ service cloud.firestore {
     }
 
     function publicRsvpOpen(editing) {
-      let activation = get(/databases/$(database)/documents/configuracoes/rsvpPublico).data;
-      let wedding = get(/databases/$(database)/documents/configuracoes/casamento).data;
-      return activation.ativa == true
-        && wedding.aberta == true && wedding.prazo is timestamp && request.time < wedding.prazo
+      let activation = rsvpActivation();
+      let wedding = settings();
+      return validRsvpActivation(activation) && activation.ativa == true
+        && validSettings(wedding) && wedding.aberta == true && request.time < wedding.prazo
         && (!editing || wedding.permitirAlteracoes == true);
     }
 
@@ -240,10 +257,8 @@ service cloud.firestore {
     }
 
     match /configuracoes/rsvpPublico {
-      allow get: if admin() || resource == null
-        || (resource.data.keys().hasOnly(['ativa']) && resource.data.ativa is bool);
-      allow create, update: if admin() && request.resource.data.keys().hasOnly(['ativa'])
-        && request.resource.data.ativa is bool;
+      allow get: if admin() || resource == null || validRsvpActivation(resource.data);
+      allow create, update: if admin() && validRsvpActivation(request.resource.data);
     }
 
     // O UID é parte do caminho e não é controlado pelos campos do documento.
