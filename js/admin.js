@@ -6,6 +6,10 @@ import {
 import { auth, db } from "../config/firebase-config.js";
 
 import { loadRsvpAdmin, openInviteAdmin, resetRsvpAdmin } from "./admin-rsvp.js";
+import {
+  deleteSiteResponse, editSiteResponse, joinSiteResponses, siteMetadata, siteMetadataForFamily, siteResponses,
+  SiteResponseError, unlinkSiteFamily,
+} from "./admin-site.js";
 import { formatGuestName, normalizeName } from "./names.js";
 import { ages, formatDate, mirrorFields, personRef, recordResponse, statuses, statusOf } from "./rsvp-model.js";
 
@@ -20,6 +24,8 @@ const familyDeleteForm = $("family-delete-form");
 const dialogs = [guestForm, familyForm, deleteForm, familyDeleteForm];
 let session;
 let authReady = false;
+let editingSite;
+let deletingSite;
 
 function classificationOf(guest) {
   return Object.hasOwn(ages, guest.classificacao) ? ages[guest.classificacao] : "";
@@ -37,7 +43,7 @@ function field(form, name) {
 
 function clearSession(message) {
   session?.unsubscribe.forEach((stop) => stop());
-  session = undefined;
+  session = editingSite = deletingSite = undefined;
   resetRsvpAdmin();
   for (const form of dialogs) {
     form.closest("dialog").close();
@@ -56,6 +62,8 @@ function clearSession(message) {
   $("family-message").textContent = "";
   $("search").value = "";
   $("status-filter").value = "";
+  $("origin-filter").value = "";
+  $("site-message").textContent = "";
   $("logout").disabled = false;
   document.querySelectorAll(".metrics dd").forEach((element) => { element.textContent = "—"; });
   for (const id of ["add-guest", "add-family", "export"]) $(id).disabled = true;
@@ -79,7 +87,7 @@ function isActiveAdmin(snapshot) {
 }
 
 async function openSession(user) {
-  const active = { unsubscribe: [], guests: null, families: null, authorized: false };
+  const active = { unsubscribe: [], guests: null, families: null, responses: null, metadata: null, authorized: false };
   session = active;
   const adminRef = doc(db, "administradores", user.uid);
 
@@ -121,6 +129,18 @@ async function openSession(user) {
         active[key] = snapshot.metadata.fromCache ? null : records(snapshot);
         renderDashboard(active);
       }, handleReadError));
+    }
+    for (const [reference, key] of [[siteResponses, "responses"], [siteMetadata, "metadata"]]) {
+      active.unsubscribe.push(onSnapshot(reference, { includeMetadataChanges: true }, (snapshot) => {
+        if (session !== active || snapshot.metadata.hasPendingWrites) return;
+        active[key] = snapshot.metadata.fromCache ? null : snapshot.docs;
+        renderDashboard(active);
+      }, () => {
+        if (session !== active) return;
+        active[key] = null;
+        active.siteUnavailable = true;
+        renderDashboard(active);
+      }));
     }
   } catch (error) {
     if (session !== active) return;
@@ -170,6 +190,23 @@ function ready(active) {
   return active?.authorized && active.guests !== null && active.families !== null;
 }
 
+function combinedGuests(active) {
+  const metadata = active.metadata && new Map(active.metadata.map((record) => [record.ref.parent.parent.path, record.data()]));
+  return [
+    ...active.guests.map((guest) => ({ ...guest, origem: "Manual" })),
+    ...joinSiteResponses(active.responses ?? [], metadata),
+  ].sort((a, b) => nameOrder.compare(a.nome, b.nome));
+}
+
+function nameCounts(guests) {
+  const counts = new Map();
+  for (const guest of guests) {
+    const key = normalizeName(String(guest.nome ?? ""));
+    if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
+
 function clearTables() {
   for (const id of ["guest-rows", "family-rows"]) $(id).replaceChildren();
   for (const id of ["guest-table", "family-table"]) $(id).hidden = true;
@@ -191,7 +228,10 @@ function renderDashboard(active) {
     $("dashboard-message").textContent = "";
   }
   active.loaded = true;
-  const guests = active.guests;
+  $("site-message").textContent = active.siteUnavailable
+    ? "A integração do Site está incompleta. Verifique as regras do Firestore antes de editar respostas do Site ou remover grupos."
+    : !active.responses || !active.metadata ? "Sincronizando as respostas do Site…" : "";
+  const guests = combinedGuests(active);
   const confirmed = guests.filter((guest) => statusOf(guest) === "confirmado").length;
   const absent = guests.filter((guest) => statusOf(guest) === "ausente").length;
   const metrics = {
@@ -219,12 +259,17 @@ function renderGuests() {
   if (!ready(session)) return;
   const query = normalizeName($("search").value.trim());
   const status = $("status-filter").value;
-  const guests = session.guests.filter((guest) =>
-    normalizeName(String(guest.nome ?? "")).includes(query) && (!status || statusOf(guest) === status));
+  const origin = $("origin-filter").value;
+  const all = combinedGuests(session);
+  const counts = nameCounts(all);
+  const guests = all.filter((guest) =>
+    normalizeName(String(guest.nome ?? "")).includes(query)
+    && (!status || statusOf(guest) === status) && (!origin || guest.origem === origin));
   const rows = guests.map((guest) => {
     const row = document.createElement("tr");
     const cells = [
       [null, guest.nome || "Sem nome"],
+      ["Origem", guest.origem],
       ["Classificação", classificationOf(guest) || "—"],
       ["Família", familyName(session, guest)],
       ["Status", statuses[statusOf(guest)]],
@@ -236,14 +281,22 @@ function renderGuests() {
       if (label) cell.dataset.label = label;
       cell.textContent = value;
     }
-    addRowActions(row, guest, [["Editar", openGuest], ["Excluir", openDelete],
-      ["Convite de", (person) => openInviteAdmin([person])]]);
+    if (counts.get(normalizeName(String(guest.nome ?? ""))) > 1) {
+      const badge = document.createElement("span");
+      badge.className = "duplicate-note";
+      badge.textContent = "Possível duplicidade";
+      row.cells[0].append(badge);
+    }
+    const actions = [["Editar", openGuest], ["Excluir", openDelete]];
+    if (guest.origem === "Manual") actions.push(["Convite de", (person) => openInviteAdmin([person])]);
+    if (guest.origem === "Manual" || session.metadata) addRowActions(row, guest, actions);
+    else row.insertCell().textContent = "Aguardando integração";
     return row;
   });
   $("guest-rows").replaceChildren(...rows);
   $("guest-table").hidden = !rows.length;
   $("results").textContent = guests.length
-    ? `${guests.length} de ${session.guests.length} convidados`
+    ? `${guests.length} de ${all.length} convidados`
     : "Nenhum convidado encontrado.";
 }
 
@@ -263,7 +316,7 @@ function addRowActions(row, record, actions) {
 
 function renderFamilies(active) {
   const counts = new Map();
-  for (const guest of active.guests) {
+  for (const guest of combinedGuests(active)) {
     if (guest.familiaId) counts.set(guest.familiaId, (counts.get(guest.familiaId) ?? 0) + 1);
   }
   const rows = active.families.map((family) => {
@@ -297,6 +350,7 @@ function updateFamilyDelete(counts) {
 
 $("search").addEventListener("input", renderGuests);
 $("status-filter").addEventListener("change", renderGuests);
+$("origin-filter").addEventListener("change", renderGuests);
 
 function openDialog(form, id = "") {
   if (!ready(session)) return;
@@ -309,6 +363,12 @@ function openDialog(form, id = "") {
 function openGuest(guest) {
   if (!ready(session)) return;
   guestForm.reset();
+  editingSite = guest?.origem === "Site" ? guest : undefined;
+  const phone = field(guestForm, "telefone");
+  phone.disabled = Boolean(editingSite);
+  phone.closest("label").hidden = Boolean(editingSite);
+  const pending = field(guestForm, "status").querySelector('[value="pendente"]');
+  pending.hidden = pending.disabled = Boolean(editingSite);
   const family = field(guestForm, "familiaId");
   family.replaceChildren(new Option("Sem grupo familiar", ""), ...session.families.map(
     ({ id, nome }) => new Option(nome, id),
@@ -327,6 +387,7 @@ function openGuest(guest) {
 }
 
 function openDelete(guest) {
+  deletingSite = guest.origem === "Site" ? guest : undefined;
   $("delete-description").textContent = `Você deseja excluir ${guest.nome || "este convidado"}?`;
   openDialog(deleteForm, guest.id);
 }
@@ -371,7 +432,7 @@ function handleForm(form, write, successMessage, statusId = "dashboard-message")
       if (session !== active) return;
       const detail = error.code === "permission-denied"
         ? "O Firestore negou a operação. Verifique a autorização e as regras."
-        : error instanceof RegistryError ? error.message : "Não foi possível concluir a operação. Tente novamente.";
+        : error instanceof RegistryError || error instanceof SiteResponseError ? error.message : "Não foi possível concluir a operação. Tente novamente.";
       if (dialog.open) message.textContent = detail;
       else $(statusId).textContent = detail;
     } finally {
@@ -404,11 +465,12 @@ handleForm(guestForm, (id) => {
     nome,
     classificacao: values.classificacao,
     familiaId: values.familiaId || null,
-    telefone: values.telefone.trim(),
+    telefone: values.telefone?.trim() ?? "",
     status: values.status,
     observacoes: values.observacoes.trim(),
     atualizadoEm: serverTimestamp(),
   };
+  if (editingSite) return editSiteResponse(editingSite, guest);
   const guestRef = id ? doc(db, "convidados", id) : doc(collection(db, "convidados"));
   return runTransaction(db, async (transaction) => {
     const previous = id ? await transaction.get(guestRef) : null;
@@ -455,6 +517,7 @@ handleForm(familyForm, async (id) => {
 handleForm(familyDeleteForm, async (id, action) => {
   if (action !== "delete" && action !== "unlink") return;
   const familyRef = doc(db, "familias", id);
+  const siteUnlinked = action === "unlink" ? await unlinkSiteFamily(id) : 0;
   return runTransaction(db, async (transaction) => {
     const family = await transaction.get(familyRef);
     if (!family.exists()) throw new RegistryError("Este grupo familiar já foi excluído.");
@@ -463,7 +526,9 @@ handleForm(familyDeleteForm, async (id, action) => {
     const linked = await getDocsFromServer(matches);
 
     if (action === "delete") {
-      if (!linked.empty) throw new RegistryError("O grupo ainda tem convidados vinculados. Desvincule-os antes de excluir.");
+      if (!linked.empty || (await siteMetadataForFamily(id)).length) {
+        throw new RegistryError("O grupo ainda tem convidados vinculados. Desvincule-os antes de excluir.");
+      }
       transaction.delete(familyRef);
       return "Grupo familiar excluído.";
     }
@@ -482,12 +547,13 @@ handleForm(familyDeleteForm, async (id, action) => {
       transaction.update(guest.ref, change);
     }
     transaction.update(familyRef, { vinculosAtualizadosEm: serverTimestamp() });
-    const count = members.length;
+    const count = members.length + siteUnlinked;
     return count === 1 ? "1 convidado desvinculado." : `${count} convidados desvinculados.`;
   });
 }, "", "family-message");
 
-handleForm(deleteForm, (id) => deleteDoc(doc(db, "convidados", id)), "Convidado excluído.");
+handleForm(deleteForm, (id) => deletingSite ? deleteSiteResponse(deletingSite) : deleteDoc(doc(db, "convidados", id)),
+  "Convidado excluído.");
 
 function csvCell(value, preserveText = false) {
   const text = String(value ?? "");
@@ -500,11 +566,15 @@ function csvCell(value, preserveText = false) {
 $("export").addEventListener("click", () => {
   const active = session;
   if (!ready(active)) return;
-  const header = ["Nome completo", "Faixa etária", "Grupo familiar", "Telefone", "Status", "Observações", "Primeira resposta (Brasília)", "Última alteração (Brasília)"];
-  const rows = active.guests.map((guest) => [
+  const header = ["Nome completo", "Faixa etária", "Grupo familiar", "Telefone", "Status", "Observações",
+    "Primeira resposta (Brasília)", "Última alteração (Brasília)", "Origem", "Possível duplicidade"];
+  const all = combinedGuests(active);
+  const counts = nameCounts(all);
+  const rows = all.map((guest) => [
     guest.nome, classificationOf(guest), familyName(active, guest),
     guest.telefone, statuses[statusOf(guest)], guest.observacoes,
-    formatDate(guest.primeiraRespostaEm), formatDate(guest.ultimaAlteracaoRespostaEm),
+    formatDate(guest.primeiraRespostaEm), formatDate(guest.ultimaAlteracaoRespostaEm), guest.origem,
+    counts.get(normalizeName(String(guest.nome ?? ""))) > 1 ? "Sim" : "",
   ].map((value, index) => csvCell(value, index === 3)).join(";"));
   const csv = ["\ufeff" + header.map((value) => csvCell(value)).join(";"), ...rows].join("\r\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
