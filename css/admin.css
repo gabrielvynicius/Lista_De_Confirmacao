@@ -92,3 +92,5 @@ dialog::backdrop { background: #24183180; }
 .checkbox input { width: 1.2rem; min-height: 1.2rem; accent-color: var(--acento); }
 #invite-result button { margin-top: .5rem; }
 td .actions { flex-wrap: wrap; }
+
+.duplicate-note { display: block; color: var(--acento); font-size: .85rem; font-weight: 600; }
