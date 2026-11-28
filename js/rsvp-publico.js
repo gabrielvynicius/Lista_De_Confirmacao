@@ -280,7 +280,7 @@ $("send").addEventListener("click", async () => {
       : error.message === "conflict"
       ? "Uma resposta mudou em outra janela. Consulte as respostas salvas antes de continuar."
       : error.code === "permission-denied"
-        ? "O servidor recusou o envio. O prazo ou as permissões podem ter mudado. Consulte as respostas salvas."
+        ? "O servidor recusou o envio. Se você acabou de alterar uma resposta, aguarde 10 segundos e tente continuar. Se o problema persistir, consulte o que ficou salvo."
         : "Não foi possível concluir. Verifique a conexão e continue neste navegador.";
     $("review-message").textContent = verified + next;
     $("stop").hidden = !journal;

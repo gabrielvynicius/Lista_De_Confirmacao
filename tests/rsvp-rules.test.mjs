@@ -281,6 +281,28 @@ test("regras do RSVP público no emulador oficial", async (t) => {
     await expect(put(first + "/historico/inicio", { tipo: "alteracao" }, admin), 403);
   });
 
+  await t.test("limita alterações repetidas pelo relógio do servidor sem travar o lote familiar", async () => {
+    const family = ["8", "9", "10", "11"].map((slot) => personPath("ana", slot));
+    await expect(commit(ana, family.flatMap((path) => create(path))), 200);
+    await expect(commit(ana, family.flatMap((path) => edit(path, updated))), 200);
+
+    const corrected = { ...updated, status: "indeciso", versao: 3 };
+    const path = family[0];
+    const write = edit(path, corrected);
+    await expect(commit(ana, write), 403);
+    await expect(request("/" + path, ana), 200);
+    const deniedHistory = await expect(request("/" + path + "/historico", admin), 200);
+    assert.equal(deniedHistory.documents.length, 2);
+
+    // Simula uma alteração anterior à janela sem depender de espera em tempo real.
+    await expect(request("/" + path + "?updateMask.fieldPaths=atualizadoEm", owner, "PATCH", {
+      fields: fields({ atualizadoEm: new Date(Date.now() - 11000) }),
+    }), 200);
+    await expect(commit(ana, write), 200);
+    const history = await expect(request("/" + path + "/historico", admin), 200);
+    assert.equal(history.documents.length, 3);
+  });
+
   const meta = first + "/rsvpMetadados/dados";
   const privateState = { familiaId: "grupo", observacoes: "Informação privada", versao: 1 };
 
