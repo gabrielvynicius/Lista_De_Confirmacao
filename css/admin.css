@@ -23,7 +23,7 @@ body {
     radial-gradient(ellipse at top left, #eee5f7, transparent 60%);
 }
 
-.shell { width: min(calc(100% - 2rem), 72rem); margin: auto; padding: clamp(1rem, 5vw, 4rem) 0; }
+.shell { width: min(calc(100% - 2rem), 80rem); margin: auto; padding: clamp(1rem, 5vw, 4rem) 0; }
 .login { width: min(100%, 30rem); margin: clamp(1rem, 10vh, 6rem) auto; }
 .panel, .metrics > div, dialog { background: var(--branco); border: 1px solid var(--borda); border-radius: 1.25rem; }
 .panel { padding: clamp(1rem, 4vw, 2rem); box-shadow: 0 1rem 2.5rem #39264d10; }
@@ -74,23 +74,44 @@ button:disabled { cursor: default; opacity: .55; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 td, th { padding: .7rem .5rem; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
 td:first-child { font-weight: 700; }
-td .actions { flex-wrap: nowrap; }
+#guest-table td, #guest-table th { padding: .6rem .45rem; }
+#guest-table td[data-label="Origem"],
+#guest-table td[data-label="Classificação"],
+#guest-table td[data-label="Status"] {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+#guest-table th:last-child { min-width: 7.75rem; }
+.row-actions {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  align-items: center;
+  gap: .35rem;
+}
+.row-actions button { padding-inline: .55rem; white-space: nowrap; font-size: .9rem; }
+.row-actions button:nth-child(3) { grid-column: 1 / -1; justify-self: start; }
 dialog { color: var(--texto); width: min(calc(100% - 2rem), 30rem); padding: clamp(1rem, 4vw, 1.6rem); }
 dialog::backdrop { background: #24183180; }
 
-@media (max-width: 43rem) {
+@media (max-width: 60rem) {
   table, tbody, tr, td { display: block; }
   thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   tbody tr { padding: .5rem 0; border-top: 1px solid var(--borda); }
   td { display: flex; gap: .5rem; padding: .22rem 0; border: 0; }
   td[data-label]::before { content: attr(data-label) " "; color: var(--suave); }
-  td .actions { flex-wrap: wrap; }
+  #guest-table td { padding: .28rem 0; }
+  #guest-table td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);
+    white-space: normal;
+  }
+  #guest-table td:last-child, #family-table td:last-child { padding-block-start: .6rem; }
+  .row-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 }
 
 #settings-form { margin-top: 1rem; max-width: 30rem; }
 .checkbox { display: flex; align-items: center; gap: .5rem; }
 .checkbox input { width: 1.2rem; min-height: 1.2rem; accent-color: var(--acento); }
 #invite-result button { margin-top: .5rem; }
-td .actions { flex-wrap: wrap; }
 
 .duplicate-note { display: block; color: var(--acento); font-size: .85rem; font-weight: 600; }
