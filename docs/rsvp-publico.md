@@ -63,3 +63,7 @@ O acesso normal é `confirmacao.html`, sem código. O formulário usa uma instâ
 O navegador registra os slots usados e mantém, na aba, apenas o rascunho de um envio já iniciado. Em caso de falha, retomar o envio reutiliza os mesmos slots, versões e IDs de eventos, inclusive depois de recarregar a aba. Se o servidor já gravou um lote e a confirmação de rede se perdeu, a retomada verifica os registros existentes antes de passar ao lote seguinte. O rascunho é removido na conclusão ou quando a pessoa decide consultar o que ficou salvo e encerrar a tentativa. A sessão anônima é necessária para consultar ou editar, mesmo que se saiba o nome usado no envio.
 
 A prévia privada é uma demonstração separada, com prazo fictício e gravação local no navegador para avaliar a interface. O frontend do PR usa o Firebase. Os testes de integração devem apontar para instâncias emuladas de Authentication e Firestore com um projeto de demonstração e as regras da Etapa 2.
+
+## Integração administrativa
+
+A [proposta de regras complementares da Etapa 4](regras-integracao-rsvp.md) detalha o contrato de grupos e observações privados, a auditoria e a sequência de revisão.

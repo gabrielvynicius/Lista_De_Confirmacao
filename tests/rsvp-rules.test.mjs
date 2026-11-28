@@ -281,6 +281,40 @@ test("regras do RSVP público no emulador oficial", async (t) => {
     await expect(put(first + "/historico/inicio", { tipo: "alteracao" }, admin), 403);
   });
 
+  const meta = first + "/rsvpMetadados/dados";
+  const privateState = { familiaId: "grupo", observacoes: "Informação privada", versao: 1 };
+
+  await t.test("metadados administrativos auditados ficam separados da resposta pública", async () => {
+    const id = randomUUID();
+    const auditPath = meta + "/historico/" + id;
+    const writes = [
+      {
+        update: { name: `${documents}/${meta}`, fields: fields({ ...privateState, eventoId: id }) },
+        updateTransforms: [serverTimestamp("atualizadoEm")],
+      },
+      {
+        update: { name: `${documents}/${auditPath}`, fields: fields({ tipo: "criacao", estado: privateState }) },
+        updateTransforms: [serverTimestamp("em")],
+      },
+    ];
+    await expect(commit(ana, writes), 403);
+    await expect(commit(admin, writes.slice(0, 1)), 403);
+    await expect(commit(admin, writes), 200);
+    await expect(request("/" + meta, admin), 200);
+    await expect(request("/" + meta, ana), 403);
+    await expect(request("/" + meta, bia), 403);
+    await expect(request("/" + auditPath, ana), 403);
+    await expect(request("/" + auditPath, admin, "DELETE"), 403);
+    await expect(put(auditPath, { tipo: "alteracao" }, admin), 403);
+    await expect(request("/" + meta, admin, "DELETE"), 403);
+    const all = { structuredQuery: { from: [{ collectionId: "rsvpMetadados", allDescendants: true }] } };
+    await expect(request(":runQuery", admin, "POST", all), 200);
+    await expect(request(":runQuery", ana, "POST", all), 403);
+    const visible = await expect(request("/" + first, ana), 200);
+    assert.equal(visible.fields.familiaId, undefined);
+    assert.equal(visible.fields.observacoes, undefined);
+  });
+
   await t.test("admin edita e exclui após o prazo preservando o histórico", async () => {
     await wedding({ expired: true });
     const finalState = { ...updated, status: "indeciso", versao: 3 };
@@ -291,8 +325,19 @@ test("regras do RSVP público no emulador oficial", async (t) => {
       event(first, "exclusao", "exclusao", "administracao", finalState),
     ];
     await expect(commit(ana, writes), 403);
+    await expect(commit(admin, writes), 403);
+    writes.push(
+      { delete: `${documents}/${meta}`, currentDocument: { exists: true } },
+      {
+        update: { name: `${documents}/${meta}/historico/exclusao`,
+          fields: fields({ tipo: "exclusao", estado: privateState }) },
+        updateTransforms: [serverTimestamp("em")],
+      },
+    );
     await expect(commit(admin, writes), 200);
     await expect(request("/" + first, ana), 404);
+    await expect(request("/" + meta, admin), 404);
+    await expect(request("/" + meta + "/historico/exclusao", admin), 200);
     const history = await expect(request("/" + first + "/historico", admin), 200);
     assert.deepEqual(history.documents.map((item) => item.fields.tipo.stringValue).sort(),
       ["alteracao", "alteracao", "criacao", "exclusao"]);

@@ -261,6 +261,45 @@ service cloud.firestore {
       allow create, update: if admin() && validRsvpActivation(request.resource.data);
     }
 
+    function rsvpMetadataPath(uid, slot) {
+      return /databases/$(database)/documents/rsvpEnvios/$(uid)/rsvpPessoas/$(slot)/rsvpMetadados/dados;
+    }
+
+    function rsvpMetadataHistoryPath(uid, slot, eventId) {
+      return /databases/$(database)/documents/rsvpEnvios/$(uid)/rsvpPessoas/$(slot)/rsvpMetadados/dados/historico/$(eventId);
+    }
+
+    function rsvpMetadataState(data) {
+      return { 'familiaId': data.familiaId, 'observacoes': data.observacoes, 'versao': data.versao };
+    }
+
+    function validRsvpMetadata(data) {
+      return data.keys().hasOnly(['familiaId', 'observacoes', 'versao', 'eventoId', 'atualizadoEm'])
+        && (data.familiaId == null
+          || (data.familiaId is string && data.familiaId.size() <= 1500 && data.familiaId.matches('^[^/]+$')
+            && existsAfter(/databases/$(database)/documents/familias/$(data.familiaId))))
+        && data.observacoes is string && data.observacoes.size() <= 2000
+        && data.versao is int && data.eventoId is string
+        && data.eventoId.matches('^[a-f0-9-]{36}$') && data.atualizadoEm == request.time;
+    }
+
+    function rsvpMetadataEventMatches(uid, slot, eventId, data, kind) {
+      let event = getAfter(rsvpMetadataHistoryPath(uid, slot, eventId)).data;
+      return event.tipo == kind && event.em == request.time && event.estado == rsvpMetadataState(data);
+    }
+
+    function validRsvpMetadataEvent(uid, slot, eventId) {
+      let path = rsvpMetadataPath(uid, slot);
+      let event = request.resource.data;
+      return event.keys().hasOnly(['tipo', 'em', 'estado']) && event.em == request.time
+        && (
+          (eventId == 'exclusao' && event.tipo == 'exclusao' && !existsAfter(path)
+            && event.estado == rsvpMetadataState(get(path).data))
+          || (eventId != 'exclusao' && getAfter(path).data.eventoId == eventId
+            && getAfter(path).data.atualizadoEm == request.time)
+        );
+    }
+
     // O UID é parte do caminho e não é controlado pelos campos do documento.
     match /rsvpEnvios/{uid}/rsvpPessoas/{slot} {
       allow get, list: if admin() || anonymousOwner(uid);
@@ -286,8 +325,26 @@ service cloud.firestore {
               request.resource.data, 'alteracao', 'convidado'))
         );
 
-      allow delete: if admin()
+      allow delete: if admin() && !existsAfter(rsvpMetadataPath(uid, slot))
         && rsvpEventMatches(uid, slot, 'exclusao', resource.data, 'exclusao', 'administracao');
+
+      match /rsvpMetadados/dados {
+        allow get: if admin();
+        allow create, update: if admin() && validRsvpSlot(slot) && existsAfter(rsvpResponsePath(uid, slot))
+          && validRsvpMetadata(request.resource.data)
+          && request.resource.data.versao == (resource == null ? 1 : resource.data.versao + 1)
+          && (resource == null || (request.resource.data.eventoId != resource.data.eventoId
+            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['familiaId', 'observacoes'])))
+          && rsvpMetadataEventMatches(uid, slot, request.resource.data.eventoId, request.resource.data,
+            resource == null ? 'criacao' : 'alteracao');
+        allow delete: if admin() && !existsAfter(rsvpResponsePath(uid, slot))
+          && rsvpMetadataEventMatches(uid, slot, 'exclusao', resource.data, 'exclusao');
+
+        match /historico/{eventId} {
+          allow read: if admin();
+          allow create: if admin() && validRsvpSlot(slot) && validRsvpMetadataEvent(uid, slot, eventId);
+        }
+      }
 
       match /historico/{eventId} {
         allow read: if admin();
@@ -297,6 +354,10 @@ service cloud.firestore {
 
     // Nome de coleção reservado para a listagem administrativa entre envios.
     match /{path=**}/rsvpPessoas/{slot} {
+      allow list: if admin();
+    }
+
+    match /{path=**}/rsvpMetadados/{id} {
       allow list: if admin();
     }
 
