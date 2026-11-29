@@ -31,3 +31,7 @@ FIRESTORE_EMULATOR_PORT=8809 node --test tests/gifts-rules.test.mjs
 ```
 
 A prévia privada salva apenas dados fictícios no navegador. Ela serve para revisar a interface, não para conferir as regras. Os testes de concorrência e autorização são executados no emulador.
+
+### Se somente um presente puder ser reservado
+
+Verifique no painel se a importação concluiu e se os itens restantes aparecem como **Aguardando importação**. A presença no catálogo visual pode vir do catálogo local. Para habilitar reservas, cada item reservável precisa ter um documento publicado em `catalogoPresentes`, com status `disponivel` e `ilimitado: false`. Se uma importação parar, a mensagem informa o progresso e o código do Firestore quando disponível. Repita a importação para preencher apenas os documentos ausentes. O número de itens gravados na tentativa informa apenas os lotes confirmados pelo servidor.

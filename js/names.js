@@ -11,7 +11,9 @@ export function formatGuestName(value) {
   const cleaned = cleanSpaces(value).normalize("NFC");
   if (!cleaned) throw new Error("Informe o nome completo do convidado.");
   if (!namePattern.test(cleaned) || emojiPattern.test(cleaned)) {
-    throw new Error("Use apenas letras, espaços, hífens e apóstrofos no nome. Números e emojis não são aceitos.");
+    throw new Error(
+      "Use apenas letras, espaços, hífens e apóstrofos no nome. Números e emojis não são aceitos.",
+    );
   }
 
   const name = cleaned.toLocaleUpperCase("pt-BR").normalize("NFC");

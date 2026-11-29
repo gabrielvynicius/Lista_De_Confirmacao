@@ -22,7 +22,17 @@ for (const [input, expected] of validNames) {
   });
 }
 
-for (const name of ["Ana 2", "Maria ٢", "João 😀", "Ana👩🏽‍💻", "Ana🇧🇷", "A\uFE0F", "A\u20E3", "Ana!", "-Ana"]) {
+for (const name of [
+  "Ana 2",
+  "Maria ٢",
+  "João 😀",
+  "Ana👩🏽‍💻",
+  "Ana🇧🇷",
+  "A\uFE0F",
+  "A\u20E3",
+  "Ana!",
+  "-Ana",
+]) {
   test(`rejeita caracteres inválidos em ${JSON.stringify(name)}`, () => {
     assert.throws(() => formatGuestName(name), /letras, espaços, hífens e apóstrofos/);
   });
