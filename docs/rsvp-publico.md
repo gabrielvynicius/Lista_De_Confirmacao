@@ -67,3 +67,7 @@ A prévia privada é uma demonstração separada, com prazo fictício e gravaç�
 ## Integração administrativa
 
 A [proposta de regras complementares da Etapa 4](regras-integracao-rsvp.md) detalha o contrato de grupos e observações privados, a auditoria e a sequência de revisão.
+
+## Proteção contra abuso
+
+O [guia de proteção do RSVP](protecao-rsvp.md) descreve a regra de intervalo, a preparação para App Check e a configuração manual futura.

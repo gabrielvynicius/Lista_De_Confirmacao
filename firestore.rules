@@ -321,6 +321,8 @@ service cloud.firestore {
           (admin() && rsvpEventMatches(uid, slot, request.resource.data.eventoId,
             request.resource.data, 'alteracao', 'administracao'))
           || (anonymousOwner(uid) && publicRsvpOpen(true)
+            // A primeira correção e as inclusões familiares não precisam aguardar.
+            && (resource.data.versao == 1 || request.time >= resource.data.atualizadoEm + duration.value(10, 's'))
             && rsvpEventMatches(uid, slot, request.resource.data.eventoId,
               request.resource.data, 'alteracao', 'convidado'))
         );

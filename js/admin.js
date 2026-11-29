@@ -302,7 +302,7 @@ function renderGuests() {
 
 function addRowActions(row, record, actions) {
   const container = document.createElement("div");
-  container.className = "actions";
+  container.className = "row-actions";
   for (const [label, action] of actions) {
     const button = document.createElement("button");
     button.type = "button";

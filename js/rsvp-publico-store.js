@@ -5,9 +5,10 @@ import {
 import {
   collection, doc, getDocFromServer, getDocsFromServer, getFirestore, runTransaction, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import { firebaseConfig } from "../config/firebase-config.js";
+import { firebaseConfig, initializeWeddingAppCheck } from "../config/firebase-app.js";
 
 const app = initializeApp(firebaseConfig, "rsvp-publico");
+await initializeWeddingAppCheck(app);
 const db = getFirestore(app);
 let auth;
 let session;
