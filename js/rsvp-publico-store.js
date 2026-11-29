@@ -78,3 +78,5 @@ export function saveBatch(uid, entries) {
     }
   });
 }
+
+export { db as publicDb };
