@@ -1,258 +1,381 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Painel administrativo — Ana Claudia &amp; Gabriel</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=DM+Sans:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/admin.css">
-</head>
-<body>
-  <main class="shell">
-    <section class="panel login" id="login" aria-labelledby="login-title">
-      <a class="home" href="index.html">Ana Claudia &amp; Gabriel</a>
-      <h1 id="login-title">Painel administrativo</h1>
-      <form id="login-form" method="post">
-        <label>E-mail <input name="email" type="email" autocomplete="username" required></label>
-        <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
-        <button class="primary" id="login-submit" disabled>Entrar</button>
-      </form>
-      <p id="login-message" role="status">Carregando o acesso administrativo…</p>
-      <noscript>Ative o JavaScript para acessar o painel.</noscript>
-    </section>
-
-    <section id="dashboard" aria-labelledby="dashboard-title" hidden>
-      <header class="dashboard-header">
-        <div>
-          <a class="home" href="index.html">Ana Claudia &amp; Gabriel</a>
-          <h1 id="dashboard-title" tabindex="-1">Painel administrativo</h1>
-          <p id="admin-name"></p>
-        </div>
-        <button id="logout" type="button">Sair</button>
-      </header>
-
-      <dl class="metrics" aria-label="Indicadores do casamento">
-        <div><dt>Convidados</dt><dd id="total">—</dd></div>
-        <div><dt>Confirmados</dt><dd id="confirmed">—</dd></div>
-        <div><dt>Ausentes</dt><dd id="absent">—</dd></div>
-        <div><dt>Sem resposta</dt><dd id="pending">—</dd></div>
-        <div><dt>Indecisos</dt><dd id="undecided">—</dd></div>
-        <div><dt>Adultos</dt><dd id="adults">—</dd></div>
-        <div><dt>Crianças até 7 anos</dt><dd id="children">—</dd></div>
-        <div><dt>De 8 a 17 anos</dt><dd id="teenagers">—</dd></div>
-        <div><dt>Confirmação</dt><dd id="percentage">—</dd></div>
-      </dl>
-
-      <section class="panel registry" aria-labelledby="registry-title">
-        <div class="toolbar">
-          <h2 id="registry-title">Convidados</h2>
-          <div class="actions">
-            <button id="add-guest" class="primary" type="button" disabled>Novo convidado</button>
-          </div>
-        </div>
-        <div class="toolbar filters">
-          <label>Buscar por nome <input id="search" type="search" placeholder="Nome do convidado"></label>
-          <label>Status
-            <select id="status-filter">
-              <option value="">Todos</option>
-              <option value="pendente">Sem resposta</option>
-              <option value="confirmado">Confirmado</option>
-              <option value="ausente">Ausente</option>
-            <option value="indeciso">Indeciso</option>
-            </select>
-          </label>
-          <label>Origem
-            <select id="origin-filter">
-              <option value="">Todas</option>
-              <option value="Manual">Manual</option>
-              <option value="Site">Site</option>
-            </select>
-          </label>
-          <button id="export" type="button" disabled>Exportar CSV</button>
-        </div>
-        <p id="dashboard-message" role="status"></p>
-        <p id="site-message" role="status"></p>
-        <p id="results"></p>
-        <div class="table-scroll">
-          <table id="guest-table" hidden>
-            <thead><tr><th scope="col">Nome</th><th scope="col">Origem</th><th scope="col">Classificação</th><th scope="col">Família</th><th scope="col">Status</th><th scope="col">Primeira resposta</th><th scope="col">Última alteração</th><th scope="col">Ações</th></tr></thead>
-            <tbody id="guest-rows"></tbody>
-          </table>
-        </div>
-      </section>
-      <section class="panel registry" aria-labelledby="families-title">
-        <div class="toolbar">
-          <h2 id="families-title">Grupos familiares</h2>
-          <button id="add-family" type="button" disabled>Novo grupo familiar</button>
-        </div>
-        <p id="family-results"></p>
-        <div class="table-scroll">
-          <table id="family-table" hidden>
-            <thead><tr><th scope="col">Grupo</th><th scope="col">Convidados vinculados</th><th scope="col">Ações</th></tr></thead>
-            <tbody id="family-rows"></tbody>
-          </table>
-        </div>
-        <p id="family-message" role="status"></p>
-      </section>
-      <section class="panel registry" aria-labelledby="gifts-title">
-        <div class="toolbar">
-          <h2 id="gifts-title">Presentes</h2>
-          <div class="actions">
-            <button type="button" id="gifts-import" disabled>Importar catálogo original</button>
-            <button type="button" class="primary" id="gift-add" disabled>Novo presente</button>
-          </div>
-        </div>
-        <dl class="metrics" aria-label="Disponibilidade dos presentes">
-          <div><dt>Disponíveis</dt><dd id="gifts-disponivel">—</dd></div>
-          <div><dt>Reservados</dt><dd id="gifts-reservado">—</dd></div>
-          <div><dt>Recebidos</dt><dd id="gifts-recebido">—</dd></div>
-        </dl>
-        <div class="toolbar filters">
-          <label>Buscar presente <input id="gift-search" type="search"></label>
-          <label>Status
-            <select id="gift-filter">
-              <option value="">Todos</option>
-              <option value="disponivel">Disponível</option>
-              <option value="reservado">Reservado</option>
-              <option value="recebido">Recebido</option>
-            </select>
-          </label>
-        </div>
-        <p id="gifts-message" role="status"></p>
-        <div class="table-scroll">
-          <table>
-            <thead><tr><th scope="col">Presente</th><th scope="col">Categoria</th><th scope="col">Preço</th><th scope="col">Status</th><th scope="col">Reserva</th><th scope="col">Ações</th></tr></thead>
-            <tbody id="gift-rows"></tbody>
-          </table>
-        </div>
-      </section>
-      <section class="panel registry" aria-labelledby="settings-title">
-        <h2 id="settings-title">Configurações do casamento</h2>
-        <form id="settings-form">
-          <label>Prazo de confirmação (horário de Brasília)
-            <input id="settings-deadline" type="datetime-local" required>
-          </label>
-          <label>Confirmações públicas
-            <select id="settings-open">
-              <option value="true">Abertas até o prazo</option>
-              <option value="false">Encerradas antecipadamente</option>
-            </select>
-          </label>
-          <label class="checkbox"><input id="settings-changes" type="checkbox" checked> Permitir alterações de respostas</label>
-          <div class="actions"><button class="primary" id="settings-save" disabled>Salvar configurações</button></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Painel administrativo — Ana Claudia &amp; Gabriel</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=DM+Sans:wght@400;500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="css/admin.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="panel login" id="login" aria-labelledby="login-title">
+        <a class="home" href="index.html">Ana Claudia &amp; Gabriel</a>
+        <h1 id="login-title">Painel administrativo</h1>
+        <form id="login-form" method="post">
+          <label>E-mail <input name="email" type="email" autocomplete="username" required /></label>
+          <label
+            >Senha <input name="senha" type="password" autocomplete="current-password" required
+          /></label>
+          <button class="primary" id="login-submit" disabled>Entrar</button>
         </form>
-        <p id="settings-message" role="status"></p>
+        <p id="login-message" role="status">Carregando o acesso administrativo…</p>
+        <noscript>Ative o JavaScript para acessar o painel.</noscript>
       </section>
-    </section>
-  </main>
 
-  <dialog id="guest-dialog" aria-labelledby="guest-title">
-    <form id="guest-form">
-      <h2 id="guest-title">Novo convidado</h2>
-      <label>Nome completo <input name="nome" required maxlength="160" autofocus></label>
-      <label>Faixa etária
-        <select name="classificacao" required>
-          <option value="adulto">18 anos ou mais</option>
-          <option value="adolescente">De 8 a 17 anos</option>
-          <option value="crianca">Criança de até 7 anos</option>
-        </select>
-      </label>
-      <label>Grupo familiar <select name="familiaId"><option value="">Sem grupo familiar</option></select></label>
-      <label>Telefone <input name="telefone" type="tel" maxlength="40" autocomplete="off"></label>
-      <label>Status
-        <select name="status" required>
-          <option value="pendente">Sem resposta</option>
-          <option value="confirmado">Confirmado</option>
-          <option value="ausente">Ausente</option>
+      <section id="dashboard" aria-labelledby="dashboard-title" hidden>
+        <header class="dashboard-header">
+          <div>
+            <a class="home" href="index.html">Ana Claudia &amp; Gabriel</a>
+            <h1 id="dashboard-title" tabindex="-1">Painel administrativo</h1>
+            <p id="admin-name"></p>
+          </div>
+          <button id="logout" type="button">Sair</button>
+        </header>
+
+        <dl class="metrics" aria-label="Indicadores do casamento">
+          <div>
+            <dt>Convidados</dt>
+            <dd id="total">—</dd>
+          </div>
+          <div>
+            <dt>Confirmados</dt>
+            <dd id="confirmed">—</dd>
+          </div>
+          <div>
+            <dt>Ausentes</dt>
+            <dd id="absent">—</dd>
+          </div>
+          <div>
+            <dt>Sem resposta</dt>
+            <dd id="pending">—</dd>
+          </div>
+          <div>
+            <dt>Indecisos</dt>
+            <dd id="undecided">—</dd>
+          </div>
+          <div>
+            <dt>Adultos</dt>
+            <dd id="adults">—</dd>
+          </div>
+          <div>
+            <dt>Crianças até 7 anos</dt>
+            <dd id="children">—</dd>
+          </div>
+          <div>
+            <dt>De 8 a 17 anos</dt>
+            <dd id="teenagers">—</dd>
+          </div>
+          <div>
+            <dt>Confirmação</dt>
+            <dd id="percentage">—</dd>
+          </div>
+        </dl>
+
+        <section class="panel registry" aria-labelledby="registry-title">
+          <div class="toolbar">
+            <h2 id="registry-title">Convidados</h2>
+            <div class="actions">
+              <button id="add-guest" class="primary" type="button" disabled>Novo convidado</button>
+            </div>
+          </div>
+          <div class="toolbar filters">
+            <label
+              >Buscar por nome <input id="search" type="search" placeholder="Nome do convidado"
+            /></label>
+            <label
+              >Status
+              <select id="status-filter">
+                <option value="">Todos</option>
+                <option value="pendente">Sem resposta</option>
+                <option value="confirmado">Confirmado</option>
+                <option value="ausente">Ausente</option>
+                <option value="indeciso">Indeciso</option>
+              </select>
+            </label>
+            <label
+              >Origem
+              <select id="origin-filter">
+                <option value="">Todas</option>
+                <option value="Manual">Manual</option>
+                <option value="Site">Site</option>
+              </select>
+            </label>
+            <button id="export" type="button" disabled>Exportar CSV</button>
+          </div>
+          <p id="dashboard-message" role="status"></p>
+          <p id="site-message" role="status"></p>
+          <p id="results"></p>
+          <div class="table-scroll">
+            <table id="guest-table" hidden>
+              <thead>
+                <tr>
+                  <th scope="col">Nome</th>
+                  <th scope="col">Origem</th>
+                  <th scope="col">Classificação</th>
+                  <th scope="col">Família</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Primeira resposta</th>
+                  <th scope="col">Última alteração</th>
+                  <th scope="col">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="guest-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel registry" aria-labelledby="families-title">
+          <div class="toolbar">
+            <h2 id="families-title">Grupos familiares</h2>
+            <button id="add-family" type="button" disabled>Novo grupo familiar</button>
+          </div>
+          <p id="family-results"></p>
+          <div class="table-scroll">
+            <table id="family-table" hidden>
+              <thead>
+                <tr>
+                  <th scope="col">Grupo</th>
+                  <th scope="col">Convidados vinculados</th>
+                  <th scope="col">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="family-rows"></tbody>
+            </table>
+          </div>
+          <p id="family-message" role="status"></p>
+        </section>
+        <section class="panel registry" aria-labelledby="gifts-title">
+          <div class="toolbar">
+            <h2 id="gifts-title">Presentes</h2>
+            <div class="actions">
+              <button type="button" id="gifts-import" disabled>Importar catálogo original</button>
+              <button type="button" class="primary" id="gift-add" disabled>Novo presente</button>
+            </div>
+          </div>
+          <dl class="metrics" aria-label="Disponibilidade dos presentes">
+            <div>
+              <dt>Disponíveis</dt>
+              <dd id="gifts-disponivel">—</dd>
+            </div>
+            <div>
+              <dt>Reservados</dt>
+              <dd id="gifts-reservado">—</dd>
+            </div>
+            <div>
+              <dt>Recebidos</dt>
+              <dd id="gifts-recebido">—</dd>
+            </div>
+          </dl>
+          <div class="toolbar filters">
+            <label>Buscar presente <input id="gift-search" type="search" /></label>
+            <label
+              >Status
+              <select id="gift-filter">
+                <option value="">Todos</option>
+                <option value="disponivel">Disponível</option>
+                <option value="reservado">Reservado</option>
+                <option value="recebido">Recebido</option>
+              </select>
+            </label>
+          </div>
+          <p id="gifts-message" role="status"></p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Presente</th>
+                  <th scope="col">Categoria</th>
+                  <th scope="col">Preço</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Reserva</th>
+                  <th scope="col">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="gift-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel registry" aria-labelledby="settings-title">
+          <h2 id="settings-title">Configurações do casamento</h2>
+          <form id="settings-form">
+            <label
+              >Prazo de confirmação (horário de Brasília)
+              <input id="settings-deadline" type="datetime-local" required />
+            </label>
+            <label
+              >Confirmações públicas
+              <select id="settings-open">
+                <option value="true">Abertas até o prazo</option>
+                <option value="false">Encerradas antecipadamente</option>
+              </select>
+            </label>
+            <label class="checkbox"
+              ><input id="settings-changes" type="checkbox" checked /> Permitir alterações de
+              respostas</label
+            >
+            <div class="actions">
+              <button class="primary" id="settings-save" disabled>Salvar configurações</button>
+            </div>
+          </form>
+          <p id="settings-message" role="status"></p>
+        </section>
+      </section>
+    </main>
+
+    <dialog id="guest-dialog" aria-labelledby="guest-title">
+      <form id="guest-form">
+        <h2 id="guest-title">Novo convidado</h2>
+        <label>Nome completo <input name="nome" required maxlength="160" autofocus /></label>
+        <label
+          >Faixa etária
+          <select name="classificacao" required>
+            <option value="adulto">18 anos ou mais</option>
+            <option value="adolescente">De 8 a 17 anos</option>
+            <option value="crianca">Criança de até 7 anos</option>
+          </select>
+        </label>
+        <label
+          >Grupo familiar
+          <select name="familiaId">
+            <option value="">Sem grupo familiar</option>
+          </select></label
+        >
+        <label
+          >Telefone <input name="telefone" type="tel" maxlength="40" autocomplete="off"
+        /></label>
+        <label
+          >Status
+          <select name="status" required>
+            <option value="pendente">Sem resposta</option>
+            <option value="confirmado">Confirmado</option>
+            <option value="ausente">Ausente</option>
             <option value="indeciso">Indeciso</option>
-        </select>
-      </label>
-      <label>Observações <textarea name="observacoes" rows="3" maxlength="2000"></textarea></label>
-      <p role="status" class="form-message"></p>
-      <div class="actions"><button type="button" data-close>Cancelar</button><button class="primary">Salvar convidado</button></div>
-    </form>
-  </dialog>
+          </select>
+        </label>
+        <label
+          >Observações <textarea name="observacoes" rows="3" maxlength="2000"></textarea>
+        </label>
+        <p role="status" class="form-message"></p>
+        <div class="actions">
+          <button type="button" data-close>Cancelar</button
+          ><button class="primary">Salvar convidado</button>
+        </div>
+      </form>
+    </dialog>
 
-  <dialog id="family-dialog" aria-labelledby="family-title">
-    <form id="family-form">
-      <h2 id="family-title">Novo grupo familiar</h2>
-      <label>Nome do grupo <input name="nome" required maxlength="160" autofocus></label>
-      <p role="status" class="form-message"></p>
-      <div class="actions"><button type="button" data-close>Cancelar</button><button class="primary" id="save-family">Cadastrar grupo</button></div>
-    </form>
-  </dialog>
+    <dialog id="family-dialog" aria-labelledby="family-title">
+      <form id="family-form">
+        <h2 id="family-title">Novo grupo familiar</h2>
+        <label>Nome do grupo <input name="nome" required maxlength="160" autofocus /></label>
+        <p role="status" class="form-message"></p>
+        <div class="actions">
+          <button type="button" data-close>Cancelar</button
+          ><button class="primary" id="save-family">Cadastrar grupo</button>
+        </div>
+      </form>
+    </dialog>
 
-  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
-    <form id="delete-form">
-      <h2 id="delete-title">Excluir convidado</h2>
-      <p id="delete-description"></p>
-      <p role="status" class="form-message"></p>
-      <div class="actions"><button type="button" data-close autofocus>Cancelar</button><button class="danger">Excluir convidado</button></div>
-    </form>
-  </dialog>
+    <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+      <form id="delete-form">
+        <h2 id="delete-title">Excluir convidado</h2>
+        <p id="delete-description"></p>
+        <p role="status" class="form-message"></p>
+        <div class="actions">
+          <button type="button" data-close autofocus>Cancelar</button
+          ><button class="danger">Excluir convidado</button>
+        </div>
+      </form>
+    </dialog>
 
-  <dialog id="family-delete-dialog" aria-labelledby="family-delete-title" aria-describedby="family-delete-description">
-    <form id="family-delete-form">
-      <h2 id="family-delete-title">Excluir grupo familiar</h2>
-      <p id="family-delete-description"></p>
-      <p role="status" class="form-message"></p>
-      <div class="actions">
-        <button type="button" data-close autofocus>Cancelar</button>
-        <button type="submit" value="unlink" id="unlink-family">Desvincular convidados</button>
-        <button type="submit" value="delete" id="delete-family" class="danger">Excluir grupo</button>
+    <dialog
+      id="family-delete-dialog"
+      aria-labelledby="family-delete-title"
+      aria-describedby="family-delete-description"
+    >
+      <form id="family-delete-form">
+        <h2 id="family-delete-title">Excluir grupo familiar</h2>
+        <p id="family-delete-description"></p>
+        <p role="status" class="form-message"></p>
+        <div class="actions">
+          <button type="button" data-close autofocus>Cancelar</button>
+          <button type="submit" value="unlink" id="unlink-family">Desvincular convidados</button>
+          <button type="submit" value="delete" id="delete-family" class="danger">
+            Excluir grupo
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="invite-dialog" aria-labelledby="invite-title">
+      <h2 id="invite-title">Link de confirmação</h2>
+      <p id="invite-people"></p>
+      <p>
+        Gerar um novo link substitui o acesso anterior das pessoas acima e preserva as respostas
+        registradas.
+      </p>
+      <div id="invite-result" hidden>
+        <label>Link privado <input id="invite-link" readonly /></label>
+        <button id="copy-invite" type="button">Copiar link</button>
       </div>
-    </form>
-  </dialog>
+      <p id="invite-message" role="status"></p>
+      <div class="actions">
+        <button id="invite-close" type="button">Fechar</button>
+        <button class="primary" id="create-invite" type="button">Gerar link</button>
+      </div>
+    </dialog>
 
-  <dialog id="invite-dialog" aria-labelledby="invite-title">
-    <h2 id="invite-title">Link de confirmação</h2>
-    <p id="invite-people"></p>
-    <p>Gerar um novo link substitui o acesso anterior das pessoas acima e preserva as respostas registradas.</p>
-    <div id="invite-result" hidden>
-      <label>Link privado <input id="invite-link" readonly></label>
-      <button id="copy-invite" type="button">Copiar link</button>
-    </div>
-    <p id="invite-message" role="status"></p>
-    <div class="actions">
-      <button id="invite-close" type="button">Fechar</button>
-      <button class="primary" id="create-invite" type="button">Gerar link</button>
-    </div>
-  </dialog>
-
-  <dialog id="gift-dialog" aria-labelledby="gift-dialog-title">
-    <form id="gift-form">
-      <h2 id="gift-dialog-title">Presente</h2>
-      <label>Nome do presente <input name="nome" maxlength="160" required></label>
-      <label>Categoria <input name="cat" maxlength="80" required></label>
-      <label>Cor
-        <select name="cor"><option>Branco</option><option>Preto</option><option>Inox</option><option>Bambu</option></select>
-      </label>
-      <label>Preço em reais <input name="preco" type="number" min="0" max="1000000" step="0.01" required></label>
-      <label>Descrição <textarea name="desc" rows="2" maxlength="1000"></textarea></label>
-      <label>URL da imagem (HTTPS) <input name="imagem" type="url" maxlength="2048"></label>
-      <details>
-        <summary>Links das lojas</summary>
-        <label>Mercado Livre <input name="ml" type="url" maxlength="2048"></label>
-        <label>Shopee <input name="shopee" type="url" maxlength="2048"></label>
-        <label>Amazon <input name="amazon" type="url" maxlength="2048"></label>
-        <label>Magazine Luiza <input name="magalu" type="url" maxlength="2048"></label>
-      </details>
-      <label>Status
-        <select name="status">
-          <option value="disponivel">Disponível</option><option value="reservado">Reservado</option><option value="recebido">Recebido</option>
-        </select>
-      </label>
-      <label>Quem reservou <input name="reserva" maxlength="160"></label>
-      <p id="gift-form-message" role="status"></p>
-      <div class="actions"><button type="button" id="gift-close">Cancelar</button><button class="primary" id="gift-save">Salvar presente</button></div>
-    </form>
-  </dialog>
-  <script src="presenteados.js"></script>
-  <script type="module">
-    import("./js/admin.js").catch(() => {
-      document.querySelector("#login-message").textContent =
-        "Não foi possível carregar o painel. Verifique a conexão e recarregue a página.";
-    });
-  </script>
-</body>
+    <dialog id="gift-dialog" aria-labelledby="gift-dialog-title">
+      <form id="gift-form">
+        <h2 id="gift-dialog-title">Presente</h2>
+        <label>Nome do presente <input name="nome" maxlength="160" required /></label>
+        <label>Categoria <input name="cat" maxlength="80" required /></label>
+        <label
+          >Cor
+          <select name="cor">
+            <option>Branco</option>
+            <option>Preto</option>
+            <option>Inox</option>
+            <option>Bambu</option>
+          </select>
+        </label>
+        <label
+          >Preço em reais
+          <input name="preco" type="number" min="0" max="1000000" step="0.01" required
+        /></label>
+        <label>Descrição <textarea name="desc" rows="2" maxlength="1000"></textarea></label>
+        <label>URL da imagem (HTTPS) <input name="imagem" type="url" maxlength="2048" /></label>
+        <details>
+          <summary>Links das lojas</summary>
+          <label>Mercado Livre <input name="ml" type="url" maxlength="2048" /></label>
+          <label>Shopee <input name="shopee" type="url" maxlength="2048" /></label>
+          <label>Amazon <input name="amazon" type="url" maxlength="2048" /></label>
+          <label>Magazine Luiza <input name="magalu" type="url" maxlength="2048" /></label>
+        </details>
+        <label
+          >Status
+          <select name="status">
+            <option value="disponivel">Disponível</option>
+            <option value="reservado">Reservado</option>
+            <option value="recebido">Recebido</option>
+          </select>
+        </label>
+        <label>Quem reservou <input name="reserva" maxlength="160" /></label>
+        <p id="gift-form-message" role="status"></p>
+        <div class="actions">
+          <button type="button" id="gift-close">Cancelar</button
+          ><button class="primary" id="gift-save">Salvar presente</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="presenteados.js"></script>
+    <script type="module">
+      import("./js/admin.js").catch(() => {
+        document.querySelector("#login-message").textContent =
+          "Não foi possível carregar o painel. Verifique a conexão e recarregue a página.";
+      });
+    </script>
+  </body>
 </html>

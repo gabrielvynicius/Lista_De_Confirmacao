@@ -1,9 +1,18 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {
-  browserLocalPersistence, initializeAuth, setPersistence, signInAnonymously,
+  browserLocalPersistence,
+  initializeAuth,
+  setPersistence,
+  signInAnonymously,
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import {
-  collection, doc, getDocFromServer, getDocsFromServer, getFirestore, runTransaction, serverTimestamp,
+  collection,
+  doc,
+  getDocFromServer,
+  getDocsFromServer,
+  getFirestore,
+  runTransaction,
+  serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { firebaseConfig, initializeWeddingAppCheck } from "../config/firebase-app.js";
 
@@ -25,9 +34,9 @@ async function authenticate() {
 }
 
 export function connect() {
-  session ??= (navigator.locks
-    ? navigator.locks.request("rsvp-publico-auth", authenticate)
-    : authenticate()).catch((error) => {
+  session ??= (
+    navigator.locks ? navigator.locks.request("rsvp-publico-auth", authenticate) : authenticate()
+  ).catch((error) => {
     session = undefined;
     throw error;
   });
@@ -62,10 +71,12 @@ export function saveBatch(uid, entries) {
       const { nome, classificacao, status, baseVersion, eventoId } = entry;
       const current = snapshots[index].data();
       const estado = { nome, classificacao, status, versao: baseVersion + 1 };
-      const alreadySaved = current?.eventoId === eventoId
-        && Object.entries(estado).every(([key, value]) => current[key] === value);
+      const alreadySaved =
+        current?.eventoId === eventoId &&
+        Object.entries(estado).every(([key, value]) => current[key] === value);
       if (alreadySaved) continue;
-      if (baseVersion === 0 ? current : current?.versao !== baseVersion) throw new Error("conflict");
+      if (baseVersion === 0 ? current : current?.versao !== baseVersion)
+        throw new Error("conflict");
 
       const timestamp = serverTimestamp();
       const data = { ...estado, eventoId, atualizadoEm: timestamp };
@@ -73,7 +84,10 @@ export function saveBatch(uid, entries) {
       if (baseVersion === 0) transaction.set(person, { ...data, criadoEm: timestamp });
       else transaction.update(person, data);
       transaction.set(doc(person, "historico", eventoId), {
-        tipo: baseVersion === 0 ? "criacao" : "alteracao", origem: "convidado", em: timestamp, estado,
+        tipo: baseVersion === 0 ? "criacao" : "alteracao",
+        origem: "convidado",
+        em: timestamp,
+        estado,
       });
     }
   });

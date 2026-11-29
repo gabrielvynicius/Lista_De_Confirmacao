@@ -9,11 +9,20 @@ const form = $("response-form");
 const review = $("review");
 const template = $("person-template");
 const deadlineFormat = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
-  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
 });
-const labels = (name) => Object.fromEntries([...template.content.querySelectorAll(`[name="${name}"] option`)]
-  .map(({ value, textContent }) => [value, textContent]));
+const labels = (name) =>
+  Object.fromEntries(
+    [...template.content.querySelectorAll(`[name="${name}"] option`)].map(
+      ({ value, textContent }) => [value, textContent],
+    ),
+  );
 const ageLabels = labels("classificacao");
 const statusLabels = labels("status");
 
@@ -29,11 +38,13 @@ const slotsKey = () => "rsvp-posicoes-usadas:" + uid;
 const canWrite = () => settings?.enabled && settings.deadline > Date.now();
 
 function fillSummary(list, rows) {
-  list.replaceChildren(...rows.map(({ nome, classificacao, status }) => {
-    const item = document.createElement("li");
-    item.textContent = `${nome} · ${ageLabels[classificacao]} · ${statusLabels[status]}`;
-    return item;
-  }));
+  list.replaceChildren(
+    ...rows.map(({ nome, classificacao, status }) => {
+      const item = document.createElement("li");
+      item.textContent = `${nome} · ${ageLabels[classificacao]} · ${statusLabels[status]}`;
+      return item;
+    }),
+  );
 }
 
 function usedSlots() {
@@ -47,7 +58,9 @@ function rememberSlots(slots) {
 
 function availableSlots() {
   const used = usedSlots();
-  return Array.from({ length: maxSlots }, (_, index) => String(index + 1)).filter((slot) => !used.has(slot));
+  return Array.from({ length: maxSlots }, (_, index) => String(index + 1)).filter(
+    (slot) => !used.has(slot),
+  );
 }
 
 function refreshRows() {
@@ -113,7 +126,9 @@ function openReview() {
   $("stop").hidden = !journal;
   $("review-message").textContent = journal
     ? `${journal.done} de ${journal.items.length} respostas da última tentativa verificadas. Continue para consultar e enviar as demais.`
-    : plan.repeated.length ? `Confira os nomes repetidos: ${plan.repeated.join(", ")}.` : "";
+    : plan.repeated.length
+      ? `Confira os nomes repetidos: ${plan.repeated.join(", ")}.`
+      : "";
   if (!review.open) review.showModal();
 }
 
@@ -144,7 +159,8 @@ async function load() {
     if (journal) openReview();
   } catch {
     form.hidden = $("existing").hidden = true;
-    $("message").textContent = "Não foi possível acessar suas respostas. Verifique a conexão e tente novamente neste navegador.";
+    $("message").textContent =
+      "Não foi possível acessar suas respostas. Verifique a conexão e tente novamente neste navegador.";
     $("load-again").hidden = false;
     if (!settings?.deadline) $("deadline").textContent = "Prazo de confirmação indisponível.";
   }
@@ -165,12 +181,14 @@ $("add-person").addEventListener("click", () => {
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (journal || !canWrite()) {
-    $("form-message").textContent = "O envio está fechado ou há um envio a terminar. Consulte suas respostas.";
+    $("form-message").textContent =
+      "O envio está fechado ou há um envio a terminar. Consulte suas respostas.";
     return;
   }
   const slots = availableSlots();
   if ([...$("people").children].filter((row) => !row.dataset.slot).length > slots.length) {
-    $("form-message").textContent = "As posições disponíveis mudaram. Remova um novo convidado ou recarregue para consultar suas respostas.";
+    $("form-message").textContent =
+      "As posições disponíveis mudaram. Remova um novo convidado ou recarregue para consultar suas respostas.";
     return;
   }
   const rows = [];
@@ -179,7 +197,9 @@ form.addEventListener("submit", (event) => {
   const repeated = new Set();
 
   for (const row of $("people").children) {
-    const controls = Object.fromEntries(fields.map((field) => [field, row.querySelector(`[name="${field}"]`)]));
+    const controls = Object.fromEntries(
+      fields.map((field) => [field, row.querySelector(`[name="${field}"]`)]),
+    );
     let nome;
     try {
       nome = formatGuestName(controls.nome.value);
@@ -193,12 +213,17 @@ form.addEventListener("submit", (event) => {
     if (names.has(key)) repeated.add(names.get(key));
     else names.set(key, nome);
 
-    const person = { nome, classificacao: controls.classificacao.value, status: controls.status.value };
+    const person = {
+      nome,
+      classificacao: controls.classificacao.value,
+      status: controls.status.value,
+    };
     const previous = saved.find(({ slot }) => slot === row.dataset.slot);
     rows.push(person);
     if (previous && fields.every((field) => person[field] === previous[field])) continue;
     items.push({
-      ...person, slot: previous?.slot ?? slots.shift(),
+      ...person,
+      slot: previous?.slot ?? slots.shift(),
       baseVersion: previous?.versao ?? 0,
       eventoId: previous ? crypto.randomUUID() : "inicio",
     });
@@ -232,14 +257,19 @@ $("stop").addEventListener("click", async () => {
     $("message").textContent = "Envio interrompido. As respostas abaixo são as que estão salvas.";
     showSaved();
   } catch {
-    $("review-message").textContent = "Não foi possível consultar o que foi salvo. Tente novamente com conexão.";
+    $("review-message").textContent =
+      "Não foi possível consultar o que foi salvo. Tente novamente com conexão.";
   } finally {
     $("stop").disabled = $("send").disabled = false;
   }
 });
 
 $("send").addEventListener("click", async () => {
-  if (saving || (!journal && (!draft || (draft.repeated.length && !$("approve-duplicates").checked)))) return;
+  if (
+    saving ||
+    (!journal && (!draft || (draft.repeated.length && !$("approve-duplicates").checked)))
+  )
+    return;
   saving = true;
   $("send").disabled = $("back").disabled = $("stop").disabled = true;
 
@@ -249,7 +279,8 @@ $("send").addEventListener("click", async () => {
       journal = draft;
     }
     while (journal.done < journal.items.length) {
-      $("review-message").textContent = `Salvando respostas… ${journal.done} de ${journal.items.length} verificadas.`;
+      $("review-message").textContent =
+        `Salvando respostas… ${journal.done} de ${journal.items.length} verificadas.`;
       const batch = journal.items.slice(journal.done, journal.done + batchSize);
       await saveBatch(uid, batch);
       journal.done += batch.length;
@@ -268,20 +299,24 @@ $("send").addEventListener("click", async () => {
       : "Foi um carinho receber sua resposta. Confira abaixo o que ficou registrado.";
     fillSummary($("saved-list"), items);
     $("thanks").hidden = false;
-    $("reminder").hidden = isDemo || !settings?.editing || !items.some(({ status }) => status === "indeciso");
-    $("reminder").textContent = "Você pode atualizar uma resposta indecisa neste navegador até o prazo.";
+    $("reminder").hidden =
+      isDemo || !settings?.editing || !items.some(({ status }) => status === "indeciso");
+    $("reminder").textContent =
+      "Você pode atualizar uma resposta indecisa neste navegador até o prazo.";
     $("message").textContent = "";
     heading.focus({ preventScroll: true });
     heading.scrollIntoView({ block: "start" });
   } catch (error) {
-    const verified = journal ? `${journal.done} de ${journal.items.length} respostas verificadas. ` : "";
+    const verified = journal
+      ? `${journal.done} de ${journal.items.length} respostas verificadas. `
+      : "";
     const next = !journal
       ? "Não foi possível preparar o envio. Verifique se este navegador permite armazenar dados da sessão."
       : error.message === "conflict"
-      ? "Uma resposta mudou em outra janela. Consulte as respostas salvas antes de continuar."
-      : error.code === "permission-denied"
-        ? "O servidor recusou o envio. Se você acabou de alterar uma resposta, aguarde 10 segundos e tente continuar. Se o problema persistir, consulte o que ficou salvo."
-        : "Não foi possível concluir. Verifique a conexão e continue neste navegador.";
+        ? "Uma resposta mudou em outra janela. Consulte as respostas salvas antes de continuar."
+        : error.code === "permission-denied"
+          ? "O servidor recusou o envio. Se você acabou de alterar uma resposta, aguarde 10 segundos e tente continuar. Se o problema persistir, consulte o que ficou salvo."
+          : "Não foi possível concluir. Verifique a conexão e continue neste navegador.";
     $("review-message").textContent = verified + next;
     $("stop").hidden = !journal;
     $("back").hidden = Boolean(journal);
@@ -295,6 +330,7 @@ $("send").addEventListener("click", async () => {
 
 if (isDemo) {
   $("preview-note").hidden = false;
-  $("preview-note").textContent = "Demonstração privada. Use apenas nomes fictícios. As respostas ficam neste navegador e não são enviadas ao Firebase.";
+  $("preview-note").textContent =
+    "Demonstração privada. Use apenas nomes fictícios. As respostas ficam neste navegador e não são enviadas ao Firebase.";
 }
 void load();

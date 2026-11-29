@@ -1,5 +1,9 @@
 import {
-  doc, getDocFromServer, runTransaction, setDoc, Timestamp,
+  doc,
+  getDocFromServer,
+  runTransaction,
+  setDoc,
+  Timestamp,
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { db } from "../config/firebase-config.js";
 import { mirrorFields, personRef, settingsRef } from "./rsvp-model.js";
@@ -34,17 +38,26 @@ export async function loadRsvpAdmin() {
     if (settingsSession !== active) return;
     if (settings) {
       const format = new Intl.DateTimeFormat("sv-SE", {
-        timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
-        hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+        timeZone: "America/Sao_Paulo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
       });
       $("settings-deadline").value = format.format(settings.prazo.toDate()).replace(" ", "T");
       $("settings-open").value = String(settings.aberta);
       $("settings-changes").checked = settings.permitirAlteracoes;
     }
-    settingsStatus.textContent = settings ? "" : "Informe o prazo inicial para ativar as confirmações.";
+    settingsStatus.textContent = settings
+      ? ""
+      : "Informe o prazo inicial para ativar as confirmações.";
     $("settings-save").disabled = false;
   } catch {
-    if (settingsSession === active) settingsStatus.textContent = "Configurações indisponíveis. Verifique as regras do Firestore ou entre novamente.";
+    if (settingsSession === active)
+      settingsStatus.textContent =
+        "Configurações indisponíveis. Verifique as regras do Firestore ou entre novamente.";
   }
 }
 
@@ -67,7 +80,9 @@ form.addEventListener("submit", async (event) => {
     });
     if (settingsSession === active) settingsStatus.textContent = "Configurações salvas.";
   } catch {
-    if (settingsSession === active) settingsStatus.textContent = "Não foi possível salvar. Verifique a conexão e as regras do Firestore.";
+    if (settingsSession === active)
+      settingsStatus.textContent =
+        "Não foi possível salvar. Verifique a conexão e as regras do Firestore.";
   } finally {
     if (settingsSession === active) $("settings-save").disabled = false;
   }
@@ -78,7 +93,9 @@ export function openInviteAdmin(people, familyId = null) {
   $("invite-people").textContent = people.map(({ nome }) => nome).join(", ");
   $("invite-link").value = "";
   $("invite-result").hidden = true;
-  $("invite-message").textContent = people.length ? "" : "Cadastre convidados neste grupo antes de gerar o link.";
+  $("invite-message").textContent = people.length
+    ? ""
+    : "Cadastre convidados neste grupo antes de gerar o link.";
   $("create-invite").disabled = !people.length;
   invite.showModal();
 }
@@ -103,12 +120,18 @@ $("create-invite").addEventListener("click", async () => {
   $("create-invite").disabled = $("invite-close").disabled = true;
   $("invite-message").textContent = "Gerando convite…";
   try {
-    const code = Array.from(crypto.getRandomValues(new Uint8Array(24)),
-      (value) => value.toString(16).padStart(2, "0")).join("");
+    const code = Array.from(crypto.getRandomValues(new Uint8Array(24)), (value) =>
+      value.toString(16).padStart(2, "0"),
+    ).join("");
     const ids = active.people.map(({ id }) => id);
     await runTransaction(db, async (transaction) => {
       const guests = await Promise.all(ids.map((id) => transaction.get(doc(db, "convidados", id))));
-      if (guests.some((guest) => !guest.exists() || (active.familyId && guest.data().familiaId !== active.familyId))) {
+      if (
+        guests.some(
+          (guest) =>
+            !guest.exists() || (active.familyId && guest.data().familiaId !== active.familyId),
+        )
+      ) {
         throw new Error("changed");
       }
       transaction.set(doc(db, "convites", code), { pessoas: ids });
@@ -122,13 +145,15 @@ $("create-invite").addEventListener("click", async () => {
     link.hash = "convite=" + code;
     $("invite-link").value = link.href;
     $("invite-result").hidden = false;
-    $("invite-message").textContent = "Convite gerado. Compartilhe somente com as pessoas autorizadas.";
+    $("invite-message").textContent =
+      "Convite gerado. Compartilhe somente com as pessoas autorizadas.";
     $("invite-link").select();
   } catch (error) {
     if (invitation !== active) return;
-    $("invite-message").textContent = error.message === "changed"
-      ? "Os convidados do grupo mudaram. Feche esta janela e tente novamente."
-      : "Não foi possível gerar o convite. Verifique a conexão e as regras do Firestore.";
+    $("invite-message").textContent =
+      error.message === "changed"
+        ? "Os convidados do grupo mudaram. Feche esta janela e tente novamente."
+        : "Não foi possível gerar o convite. Verifique a conexão e as regras do Firestore.";
     $("create-invite").disabled = false;
   } finally {
     if (invitation === active) {

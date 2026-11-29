@@ -1,7 +1,19 @@
-import { doc, getDocFromServer, runTransaction } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import {
+  doc,
+  getDocFromServer,
+  runTransaction,
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { db } from "../config/firebase-config.js";
 import {
-  ages, answers, codePattern, formatDate, maxResponses, normalizeName, personRef, recordResponse, settingsRef,
+  ages,
+  answers,
+  codePattern,
+  formatDate,
+  maxResponses,
+  normalizeName,
+  personRef,
+  recordResponse,
+  settingsRef,
 } from "./rsvp-model.js";
 
 const $ = (id) => document.getElementById(id);
@@ -39,11 +51,15 @@ async function loadSettings() {
 }
 
 function fillSummary(target, people) {
-  target.replaceChildren(...people.map(({ nome, rotulo, classificacao, status }) => {
-    const item = document.createElement("li");
-    item.textContent = [rotulo || nome, ages[classificacao], answers[status]].filter(Boolean).join(" · ");
-    return item;
-  }));
+  target.replaceChildren(
+    ...people.map(({ nome, rotulo, classificacao, status }) => {
+      const item = document.createElement("li");
+      item.textContent = [rotulo || nome, ages[classificacao], answers[status]]
+        .filter(Boolean)
+        .join(" · ");
+      return item;
+    }),
+  );
 }
 
 function selectWithLabel(label, name, placeholder, items) {
@@ -52,7 +68,10 @@ function selectWithLabel(label, name, placeholder, items) {
   const select = document.createElement("select");
   select.name = name;
   select.required = true;
-  select.append(new Option(placeholder, ""), ...items.map(([value, caption]) => new Option(caption, value)));
+  select.append(
+    new Option(placeholder, ""),
+    ...items.map(([value, caption]) => new Option(caption, value)),
+  );
   wrapper.append(select);
   return wrapper;
 }
@@ -96,8 +115,23 @@ function addPerson() {
     countInputs();
     $("add-person").focus();
   });
-  row.append(roster, name, selectWithLabel("Faixa etária", "classificacao", "Selecione uma faixa etária", Object.entries(ages)),
-    selectWithLabel("Resposta sobre a presença", "status", "Selecione uma resposta", Object.entries(answers)), remove);
+  row.append(
+    roster,
+    name,
+    selectWithLabel(
+      "Faixa etária",
+      "classificacao",
+      "Selecione uma faixa etária",
+      Object.entries(ages),
+    ),
+    selectWithLabel(
+      "Resposta sobre a presença",
+      "status",
+      "Selecione uma resposta",
+      Object.entries(answers),
+    ),
+    remove,
+  );
   $("people").append(row);
   countInputs();
   return roster.hidden ? input : roster.querySelector("select");
@@ -111,7 +145,8 @@ function showInvite(code, people) {
   }
   for (const person of people) {
     const { nome, position } = person;
-    person.rotulo = counts.get(normalizeName(nome)) > 1 ? `${nome} — pessoa ${position} do convite` : nome;
+    person.rotulo =
+      counts.get(normalizeName(nome)) > 1 ? `${nome} — pessoa ${position} do convite` : nome;
   }
   const eligible = people.filter(writable);
   access = { code, eligible };
@@ -124,10 +159,20 @@ function showInvite(code, people) {
   const note = [];
   if (existing.length) note.push("Já existe uma resposta registrada para as pessoas abaixo.");
   if (!settings?.prazo) note.push("As respostas estão indisponíveis no momento.");
-  else if (!canRespond()) note.push("As confirmações estão encerradas. Você ainda pode consultar as respostas deste convite.");
-  else if (existing.length && !settings.permitirAlteracoes) note.push("As alterações de respostas estão desativadas.");
-  else if (existing.length) note.push("O código validou o convite. Para atualizar uma resposta, selecione a pessoa e preencha os campos novamente.");
-  if (eligible.length > maxResponses) note.push(`Envie até ${maxResponses} respostas por vez e volte a abrir este convite para responder pelas demais pessoas.`);
+  else if (!canRespond())
+    note.push(
+      "As confirmações estão encerradas. Você ainda pode consultar as respostas deste convite.",
+    );
+  else if (existing.length && !settings.permitirAlteracoes)
+    note.push("As alterações de respostas estão desativadas.");
+  else if (existing.length)
+    note.push(
+      "O código validou o convite. Para atualizar uma resposta, selecione a pessoa e preencha os campos novamente.",
+    );
+  if (eligible.length > maxResponses)
+    note.push(
+      `Envie até ${maxResponses} respostas por vez e volte a abrir este convite para responder pelas demais pessoas.`,
+    );
   $("invite-note").textContent = note.join(" ");
   $("response-form").hidden = !eligible.length;
   if (eligible.length) addPerson();
@@ -146,15 +191,17 @@ async function openInvite(code) {
     await loadSettings();
     const invite = (await getDocFromServer(doc(db, "convites", code))).data();
     if (!Array.isArray(invite?.pessoas)) throw new Error("invalid-invite");
-    const results = await Promise.all(invite.pessoas.map(async (id, index) => {
-      try {
-        const person = await getDocFromServer(personRef(code, id));
-        return person.exists() ? { ...person.data(), id, position: index + 1 } : null;
-      } catch (error) {
-        if (error.code === "permission-denied") return null;
-        throw error;
-      }
-    }));
+    const results = await Promise.all(
+      invite.pessoas.map(async (id, index) => {
+        try {
+          const person = await getDocFromServer(personRef(code, id));
+          return person.exists() ? { ...person.data(), id, position: index + 1 } : null;
+        } catch (error) {
+          if (error.code === "permission-denied") return null;
+          throw error;
+        }
+      }),
+    );
     if (inviteRequest !== request) return;
     const people = results.filter(Boolean);
     if (!people.length) throw new Error("invalid-invite");
@@ -162,9 +209,10 @@ async function openInvite(code) {
     showInvite(code, people);
   } catch (error) {
     if (inviteRequest !== request) return;
-    message.textContent = error.message === "invalid-invite"
-      ? "Convite não encontrado ou substituído. Confira o código ou fale com os noivos."
-      : "Não foi possível abrir o convite. Verifique a conexão ou tente novamente mais tarde.";
+    message.textContent =
+      error.message === "invalid-invite"
+        ? "Convite não encontrado ou substituído. Confira o código ou fale com os noivos."
+        : "Não foi possível abrir o convite. Verifique a conexão ou tente novamente mais tarde.";
   } finally {
     if (inviteRequest === request) $("open-invite").disabled = false;
   }
@@ -193,16 +241,25 @@ $("response-form").addEventListener("submit", (event) => {
     const person = access.eligible.find((item) => item.id === id);
     const normalized = normalizeName(input);
     if (ids.has(id)) {
-      message.textContent = "A mesma pessoa foi selecionada mais de uma vez. Remova a resposta repetida.";
+      message.textContent =
+        "A mesma pessoa foi selecionada mais de uma vez. Remova a resposta repetida.";
       return;
     }
     if (!person || normalized !== normalizeName(person.nome)) {
-      message.textContent = "Confira se o nome completo corresponde à pessoa selecionada no convite.";
+      message.textContent =
+        "Confira se o nome completo corresponde à pessoa selecionada no convite.";
       return;
     }
     // Um nome pode corresponder a mais de um ID autorizado no mesmo convite.
     ids.add(id);
-    responses.push({ id, nome: person.nome, rotulo: person.rotulo, nomeInformado: input, classificacao: value("classificacao"), status: value("status") });
+    responses.push({
+      id,
+      nome: person.nome,
+      rotulo: person.rotulo,
+      nomeInformado: input,
+      classificacao: value("classificacao"),
+      status: value("status"),
+    });
   }
   message.textContent = "";
   reviewed = responses;
@@ -231,14 +288,25 @@ $("send").addEventListener("click", async () => {
       snapshots.forEach((snapshot, index) => {
         const previous = snapshot.data();
         const response = responses[index];
-        if (!previous || normalizeName(previous.nome) !== normalizeName(response.nomeInformado)) throw new Error("stale");
+        if (!previous || normalizeName(previous.nome) !== normalizeName(response.nomeInformado))
+          throw new Error("stale");
         if (answered(previous) && !settings.permitirAlteracoes) throw new Error("already-answered");
         const guestRef = doc(db, "convidados", response.id);
-        const changes = recordResponse(transaction, guestRef, previous,
-          { ...response, nomeInformado: previous.nome }, "convidado");
+        const changes = recordResponse(
+          transaction,
+          guestRef,
+          previous,
+          { ...response, nomeInformado: previous.nome },
+          "convidado",
+        );
         transaction.update(guestRef, changes);
         const { status, classificacao, primeiraRespostaEm, ultimaAlteracaoRespostaEm } = changes;
-        transaction.update(refs[index], { status, classificacao, primeiraRespostaEm, ultimaAlteracaoRespostaEm });
+        transaction.update(refs[index], {
+          status,
+          classificacao,
+          primeiraRespostaEm,
+          ultimaAlteracaoRespostaEm,
+        });
       });
     });
     if (access !== active) return;
@@ -258,13 +326,18 @@ $("send").addEventListener("click", async () => {
   } catch (error) {
     if (access !== active) return;
     const errors = {
-      closed: settings?.prazo ? "As confirmações estão encerradas." : "Não foi possível verificar o prazo. Nenhuma resposta foi registrada.",
+      closed: settings?.prazo
+        ? "As confirmações estão encerradas."
+        : "Não foi possível verificar o prazo. Nenhuma resposta foi registrada.",
       stale: "O convite mudou. Abra o convite novamente antes de enviar.",
-      "already-answered": "Já existe uma resposta registrada e as alterações estão desativadas. Reabra o convite para consultar.",
+      "already-answered":
+        "Já existe uma resposta registrada e as alterações estão desativadas. Reabra o convite para consultar.",
     };
-    $("review-message").textContent = errors[error.message] || (error.code === "permission-denied"
-      ? "O envio foi recusado. O prazo, a permissão ou o convite podem ter mudado. Abra o convite novamente."
-      : "Não foi possível confirmar a gravação. Verifique a conexão e consulte o convite antes de tentar novamente.");
+    $("review-message").textContent =
+      errors[error.message] ||
+      (error.code === "permission-denied"
+        ? "O envio foi recusado. O prazo, a permissão ou o convite podem ter mudado. Abra o convite novamente."
+        : "Não foi possível confirmar a gravação. Verifique a conexão e consulte o convite antes de tentar novamente.");
   } finally {
     $("send").disabled = $("back").disabled = false;
   }

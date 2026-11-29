@@ -1,111 +1,137 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="referrer" content="no-referrer">
-  <title>Confirmação de presença — Ana Claudia &amp; Gabriel</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/confirmacao.css">
-</head>
-<body>
-  <main class="confirmation rsvp rsvp-publico">
-    <header>
-      <a class="couple-link" href="index.html">Ana Claudia &amp; Gabriel</a>
-      <h1>Confirmação de presença</h1>
-      <p class="deadline" id="deadline">Consultando o prazo de confirmação…</p>
-    </header>
-    <p class="preview-note" id="preview-note" hidden></p>
-    <p id="message" role="status"></p>
-    <button class="portal-link" id="load-again" type="button" hidden>Tentar novamente</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Confirmação de presença — Ana Claudia &amp; Gabriel</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/confirmacao.css" />
+  </head>
+  <body>
+    <main class="confirmation rsvp rsvp-publico">
+      <header>
+        <a class="couple-link" href="index.html">Ana Claudia &amp; Gabriel</a>
+        <h1>Confirmação de presença</h1>
+        <p class="deadline" id="deadline">Consultando o prazo de confirmação…</p>
+      </header>
+      <p class="preview-note" id="preview-note" hidden></p>
+      <p id="message" role="status"></p>
+      <button class="portal-link" id="load-again" type="button" hidden>Tentar novamente</button>
 
-    <section id="existing" aria-labelledby="existing-title" hidden>
-      <h2 id="existing-title">Suas respostas</h2>
-      <ul id="existing-list" class="summary"></ul>
-      <button class="portal-link portal-link-primary" id="edit" type="button" hidden>Alterar respostas</button>
-    </section>
+      <section id="existing" aria-labelledby="existing-title" hidden>
+        <h2 id="existing-title">Suas respostas</h2>
+        <ul id="existing-list" class="summary"></ul>
+        <button class="portal-link portal-link-primary" id="edit" type="button" hidden>
+          Alterar respostas
+        </button>
+      </section>
 
-    <form id="response-form" hidden>
-      <p id="form-intro">Responda por você e pelos seus familiares. Use este mesmo navegador para consultar suas respostas depois.</p>
-      <div id="people"></div>
-      <p id="form-message" role="status"></p>
-      <p id="limit-note" hidden>Você atingiu o limite de convidados desta sessão.</p>
-      <div class="portal-actions">
-        <button class="portal-link" id="add-person" type="button">Adicionar outro convidado</button>
-        <button class="portal-link portal-link-primary" type="submit">Revisar respostas</button>
-      </div>
-    </form>
+      <form id="response-form" hidden>
+        <p id="form-intro">
+          Responda por você e pelos seus familiares. Use este mesmo navegador para consultar suas
+          respostas depois.
+        </p>
+        <div id="people"></div>
+        <p id="form-message" role="status"></p>
+        <p id="limit-note" hidden>Você atingiu o limite de convidados desta sessão.</p>
+        <div class="portal-actions">
+          <button class="portal-link" id="add-person" type="button">
+            Adicionar outro convidado
+          </button>
+          <button class="portal-link portal-link-primary" type="submit">Revisar respostas</button>
+        </div>
+      </form>
 
-    <template id="person-template">
-      <fieldset>
-        <legend></legend>
-        <label>Nome completo
-          <input name="nome" placeholder="Digite seu nome completo" required maxlength="160" autocomplete="off">
+      <template id="person-template">
+        <fieldset>
+          <legend></legend>
+          <label
+            >Nome completo
+            <input
+              name="nome"
+              placeholder="Digite seu nome completo"
+              required
+              maxlength="160"
+              autocomplete="off"
+            />
+          </label>
+          <label
+            >Faixa etária
+            <select name="classificacao" required>
+              <option value="">Selecione a faixa etária</option>
+              <option value="crianca">Até 7 anos</option>
+              <option value="adolescente">De 8 a 17 anos</option>
+              <option value="adulto">18 anos ou mais</option>
+            </select>
+          </label>
+          <label
+            >Status de presença
+            <select name="status" required>
+              <option value="">Selecione a resposta</option>
+              <option value="confirmado">Confirmado</option>
+              <option value="ausente">Ausente</option>
+              <option value="indeciso">Indeciso</option>
+            </select>
+          </label>
+          <button class="portal-link remove-person" type="button">Remover</button>
+        </fieldset>
+      </template>
+
+      <dialog id="review" aria-labelledby="review-title">
+        <h2 id="review-title">Revise suas respostas</h2>
+        <ul id="review-list" class="summary"></ul>
+        <label id="duplicates" class="review-check" hidden>
+          <input id="approve-duplicates" type="checkbox" />
+          Revisei os nomes repetidos e confirmei que são pessoas diferentes.
         </label>
-        <label>Faixa etária
-          <select name="classificacao" required>
-            <option value="">Selecione a faixa etária</option>
-            <option value="crianca">Até 7 anos</option>
-            <option value="adolescente">De 8 a 17 anos</option>
-            <option value="adulto">18 anos ou mais</option>
-          </select>
-        </label>
-        <label>Status de presença
-          <select name="status" required>
-            <option value="">Selecione a resposta</option>
-            <option value="confirmado">Confirmado</option>
-            <option value="ausente">Ausente</option>
-            <option value="indeciso">Indeciso</option>
-          </select>
-        </label>
-        <button class="portal-link remove-person" type="button">Remover</button>
-      </fieldset>
-    </template>
+        <p id="review-message" role="status"></p>
+        <div class="portal-actions">
+          <button class="portal-link" id="back" type="button">Voltar e editar</button>
+          <button class="portal-link" id="stop" type="button" hidden>
+            Encerrar envio e consultar respostas
+          </button>
+          <button class="portal-link portal-link-primary" id="send" type="button">
+            Enviar respostas
+          </button>
+        </div>
+      </dialog>
 
-    <dialog id="review" aria-labelledby="review-title">
-      <h2 id="review-title">Revise suas respostas</h2>
-      <ul id="review-list" class="summary"></ul>
-      <label id="duplicates" class="review-check" hidden>
-        <input id="approve-duplicates" type="checkbox">
-        Revisei os nomes repetidos e confirmei que são pessoas diferentes.
-      </label>
-      <p id="review-message" role="status"></p>
-      <div class="portal-actions">
-        <button class="portal-link" id="back" type="button">Voltar e editar</button>
-        <button class="portal-link" id="stop" type="button" hidden>Encerrar envio e consultar respostas</button>
-        <button class="portal-link portal-link-primary" id="send" type="button">Enviar respostas</button>
-      </div>
-    </dialog>
+      <section id="thanks" hidden aria-labelledby="thanks-title">
+        <h2 id="thanks-title" tabindex="-1"></h2>
+        <p id="thanks-intro"></p>
+        <h3 id="saved-list-title">Respostas salvas neste envio</h3>
+        <ul id="saved-list" class="summary" aria-labelledby="saved-list-title"></ul>
+        <p id="reminder" hidden></p>
+        <div class="portal-actions">
+          <a class="portal-link portal-link-primary" href="presentes.html">Presentear o casal</a>
+          <button class="portal-link" id="show-responses" type="button">
+            Consultar minhas respostas
+          </button>
+          <a class="portal-link" href="index.html">Voltar ao início</a>
+        </div>
+      </section>
 
-    <section id="thanks" hidden aria-labelledby="thanks-title">
-      <h2 id="thanks-title" tabindex="-1"></h2>
-      <p id="thanks-intro"></p>
-      <h3 id="saved-list-title">Respostas salvas neste envio</h3>
-      <ul id="saved-list" class="summary" aria-labelledby="saved-list-title"></ul>
-      <p id="reminder" hidden></p>
-      <div class="portal-actions">
-        <a class="portal-link portal-link-primary" href="presentes.html">Presentear o casal</a>
-        <button class="portal-link" id="show-responses" type="button">Consultar minhas respostas</button>
+      <nav id="portal-nav" class="portal-actions" aria-label="Outras opções">
         <a class="portal-link" href="index.html">Voltar ao início</a>
-      </div>
-    </section>
-
-    <nav id="portal-nav" class="portal-actions" aria-label="Outras opções">
-      <a class="portal-link" href="index.html">Voltar ao início</a>
-      <a class="portal-link portal-link-primary" href="presentes.html">Presentear o casal</a>
-    </nav>
-  </main>
-  <script type="module">
-    const code = new URLSearchParams(location.hash.slice(1)).get("convite");
-    if (/^[a-f0-9]{48}$/.test(code ?? "")) {
-      location.replace("confirmacao-convite.html" + location.hash);
-    } else {
-      import("./js/rsvp-publico.js").catch(() => {
-        document.querySelector("#deadline").textContent = "Prazo de confirmação indisponível.";
-        document.querySelector("#message").textContent = "Não foi possível carregar a confirmação. Verifique a conexão e recarregue a página.";
-      });
-    }
-  </script>
-</body>
+        <a class="portal-link portal-link-primary" href="presentes.html">Presentear o casal</a>
+      </nav>
+    </main>
+    <script type="module">
+      const code = new URLSearchParams(location.hash.slice(1)).get("convite");
+      if (/^[a-f0-9]{48}$/.test(code ?? "")) {
+        location.replace("confirmacao-convite.html" + location.hash);
+      } else {
+        import("./js/rsvp-publico.js").catch(() => {
+          document.querySelector("#deadline").textContent = "Prazo de confirmação indisponível.";
+          document.querySelector("#message").textContent =
+            "Não foi possível carregar a confirmação. Verifique a conexão e recarregue a página.";
+        });
+      }
+    </script>
+  </body>
 </html>

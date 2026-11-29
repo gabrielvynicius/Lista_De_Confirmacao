@@ -1,10 +1,22 @@
-import { doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import {
+  doc,
+  serverTimestamp,
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { db } from "../config/firebase-config.js";
 
 export { normalizeName } from "./names.js";
 
-export const statuses = { pendente: "Sem resposta", confirmado: "Confirmado", ausente: "Ausente", indeciso: "Indeciso" };
-export const ages = { crianca: "Criança de até 7 anos", adolescente: "De 8 a 17 anos", adulto: "18 anos ou mais" };
+export const statuses = {
+  pendente: "Sem resposta",
+  confirmado: "Confirmado",
+  ausente: "Ausente",
+  indeciso: "Indeciso",
+};
+export const ages = {
+  crianca: "Criança de até 7 anos",
+  adolescente: "De 8 a 17 anos",
+  adulto: "18 anos ou mais",
+};
 export const answers = {
   confirmado: "Sim, estarei presente!",
   ausente: "Infelizmente, não poderei comparecer.",
@@ -14,8 +26,13 @@ export const codePattern = /^[a-f0-9]{48}$/;
 export const maxResponses = 4;
 export const settingsRef = doc(db, "configuracoes", "casamento");
 const formatter = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
-  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
 });
 
 export function formatDate(timestamp) {
