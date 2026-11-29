@@ -371,6 +371,87 @@ service cloud.firestore {
       allow read, write: if admin();
     }
 
+    function catalogGiftPath(id) {
+      return /databases/$(database)/documents/catalogoPresentes/$(id);
+    }
+
+    function giftReservationPath(id) {
+      return /databases/$(database)/documents/reservasPresentes/$(id);
+    }
+
+    function giftText(value, maximum) {
+      return value is string && value.size() <= maximum;
+    }
+
+    function giftLink(value) {
+      return giftText(value, 2048) && (value == '' || value.matches('^https://[^[:space:]]+$'));
+    }
+
+    function validGift(data) {
+      return data.keys().hasOnly([
+          'nome', 'cat', 'cor', 'emoji', 'desc', 'preco', 'ml', 'shopee', 'amazon', 'magalu',
+          'imagem', 'fotoOriginal', 'ilimitado', 'status', 'atualizadoEm'
+        ])
+        && giftText(data.nome, 160) && data.nome.size() > 0
+        && giftText(data.cat, 80) && data.cat.size() > 0
+        && data.cor in ['Branco', 'Preto', 'Inox', 'Bambu']
+        && giftText(data.emoji, 16) && giftText(data.desc, 1000) && giftText(data.fotoOriginal, 160)
+        && data.preco is number && data.preco >= 0 && data.preco <= 1000000
+        && giftLink(data.ml) && giftLink(data.shopee) && giftLink(data.amazon)
+        && giftLink(data.magalu) && giftLink(data.imagem)
+        && data.ilimitado is bool && data.status in ['disponivel', 'reservado', 'recebido', 'arquivado']
+        && (!data.ilimitado || data.status in ['disponivel', 'arquivado'])
+        && data.atualizadoEm == request.time;
+    }
+
+    function giftStateMatchesReservation(id, status) {
+      return status == 'recebido'
+        || (status == 'reservado'
+          ? existsAfter(giftReservationPath(id))
+          : !existsAfter(giftReservationPath(id)));
+    }
+
+    function validGiftReservation(data) {
+      return data.keys().hasOnly(['nome', 'uid', 'criadaEm'])
+        && validRsvpName(data.nome) && data.criadaEm == request.time;
+    }
+
+    function publicGiftReservation(id) {
+      return request.auth != null && anonymousOwner(request.auth.uid)
+        && resource.data.ilimitado == false && resource.data.status == 'disponivel'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'atualizadoEm'])
+        && request.resource.data.status == 'reservado' && request.resource.data.atualizadoEm == request.time
+        && getAfter(giftReservationPath(id)).data.uid == request.auth.uid
+        && getAfter(giftReservationPath(id)).data.criadaEm == request.time;
+    }
+
+    match /catalogoPresentes/{id} {
+      // Este caminho guarda apenas campos públicos; nomes das reservas ficam separados.
+      allow read: if true;
+      allow create: if admin() && validGift(request.resource.data)
+        && giftStateMatchesReservation(id, request.resource.data.status);
+      allow update: if (admin() && validGift(request.resource.data)
+        && giftStateMatchesReservation(id, request.resource.data.status)) || publicGiftReservation(id);
+    }
+
+    match /reservasPresentes/{id} {
+      allow read: if admin();
+      allow create: if validGiftReservation(request.resource.data)
+        && ((admin() && request.resource.data.uid == null
+            && getAfter(catalogGiftPath(id)).data.status in ['reservado', 'recebido'])
+          || (request.auth != null && anonymousOwner(request.auth.uid)
+            && request.resource.data.uid == request.auth.uid
+            && get(catalogGiftPath(id)).data.status == 'disponivel'
+            && get(catalogGiftPath(id)).data.ilimitado == false
+            && getAfter(catalogGiftPath(id)).data.status == 'reservado'
+            && getAfter(catalogGiftPath(id)).data.atualizadoEm == request.time));
+      allow update: if admin() && validGiftReservation(request.resource.data)
+        && request.resource.data.uid == null
+        && getAfter(catalogGiftPath(id)).data.status in ['reservado', 'recebido'];
+      allow delete: if admin()
+        && getAfter(catalogGiftPath(id)).data.status in ['disponivel', 'recebido', 'arquivado'];
+    }
+
     match /presentes/{id} {
       allow read, write: if admin();
     }

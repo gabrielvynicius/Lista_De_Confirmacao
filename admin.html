@@ -94,6 +94,38 @@
         </div>
         <p id="family-message" role="status"></p>
       </section>
+      <section class="panel registry" aria-labelledby="gifts-title">
+        <div class="toolbar">
+          <h2 id="gifts-title">Presentes</h2>
+          <div class="actions">
+            <button type="button" id="gifts-import" disabled>Importar catálogo original</button>
+            <button type="button" class="primary" id="gift-add" disabled>Novo presente</button>
+          </div>
+        </div>
+        <dl class="metrics" aria-label="Disponibilidade dos presentes">
+          <div><dt>Disponíveis</dt><dd id="gifts-disponivel">—</dd></div>
+          <div><dt>Reservados</dt><dd id="gifts-reservado">—</dd></div>
+          <div><dt>Recebidos</dt><dd id="gifts-recebido">—</dd></div>
+        </dl>
+        <div class="toolbar filters">
+          <label>Buscar presente <input id="gift-search" type="search"></label>
+          <label>Status
+            <select id="gift-filter">
+              <option value="">Todos</option>
+              <option value="disponivel">Disponível</option>
+              <option value="reservado">Reservado</option>
+              <option value="recebido">Recebido</option>
+            </select>
+          </label>
+        </div>
+        <p id="gifts-message" role="status"></p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">Presente</th><th scope="col">Categoria</th><th scope="col">Preço</th><th scope="col">Status</th><th scope="col">Reserva</th><th scope="col">Ações</th></tr></thead>
+            <tbody id="gift-rows"></tbody>
+          </table>
+        </div>
+      </section>
       <section class="panel registry" aria-labelledby="settings-title">
         <h2 id="settings-title">Configurações do casamento</h2>
         <form id="settings-form">
@@ -187,6 +219,35 @@
     </div>
   </dialog>
 
+  <dialog id="gift-dialog" aria-labelledby="gift-dialog-title">
+    <form id="gift-form">
+      <h2 id="gift-dialog-title">Presente</h2>
+      <label>Nome do presente <input name="nome" maxlength="160" required></label>
+      <label>Categoria <input name="cat" maxlength="80" required></label>
+      <label>Cor
+        <select name="cor"><option>Branco</option><option>Preto</option><option>Inox</option><option>Bambu</option></select>
+      </label>
+      <label>Preço em reais <input name="preco" type="number" min="0" max="1000000" step="0.01" required></label>
+      <label>Descrição <textarea name="desc" rows="2" maxlength="1000"></textarea></label>
+      <label>URL da imagem (HTTPS) <input name="imagem" type="url" maxlength="2048"></label>
+      <details>
+        <summary>Links das lojas</summary>
+        <label>Mercado Livre <input name="ml" type="url" maxlength="2048"></label>
+        <label>Shopee <input name="shopee" type="url" maxlength="2048"></label>
+        <label>Amazon <input name="amazon" type="url" maxlength="2048"></label>
+        <label>Magazine Luiza <input name="magalu" type="url" maxlength="2048"></label>
+      </details>
+      <label>Status
+        <select name="status">
+          <option value="disponivel">Disponível</option><option value="reservado">Reservado</option><option value="recebido">Recebido</option>
+        </select>
+      </label>
+      <label>Quem reservou <input name="reserva" maxlength="160"></label>
+      <p id="gift-form-message" role="status"></p>
+      <div class="actions"><button type="button" id="gift-close">Cancelar</button><button class="primary" id="gift-save">Salvar presente</button></div>
+    </form>
+  </dialog>
+  <script src="presenteados.js"></script>
   <script type="module">
     import("./js/admin.js").catch(() => {
       document.querySelector("#login-message").textContent =

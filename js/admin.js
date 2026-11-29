@@ -10,6 +10,7 @@ import {
   deleteSiteResponse, editSiteResponse, joinSiteResponses, siteMetadata, siteMetadataForFamily, siteResponses,
   SiteResponseError, unlinkSiteFamily,
 } from "./admin-site.js";
+import { startGiftAdmin, stopGiftAdmin } from "./admin-presentes.js";
 import { formatGuestName, normalizeName } from "./names.js";
 import { ages, formatDate, mirrorFields, personRef, recordResponse, statuses, statusOf } from "./rsvp-model.js";
 
@@ -45,6 +46,7 @@ function clearSession(message) {
   session?.unsubscribe.forEach((stop) => stop());
   session = editingSite = deletingSite = undefined;
   resetRsvpAdmin();
+  stopGiftAdmin();
   for (const form of dialogs) {
     form.closest("dialog").close();
     form.reset();
@@ -103,6 +105,7 @@ async function openSession(user) {
     $("login").hidden = true;
     $("dashboard").hidden = false;
     void loadRsvpAdmin();
+    startGiftAdmin();
     $("dashboard-title").focus();
     $("dashboard-message").textContent = "Carregando convidados e famílias…";
 
